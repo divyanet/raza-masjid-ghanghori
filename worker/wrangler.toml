@@ -1,0 +1,20 @@
+# Raza Masjid Ghanghori — API Worker (Cloudflare Worker + D1)
+# Ye config worker/ folder ke andar se chalti hai:
+#   cd worker && wrangler deploy
+# Frontend (Next.js app) ka config repo root me wrangler.jsonc hai (OpenNext).
+# database_id D1 create karne ke baad milega — dono jagah same ID daalein.
+
+name = "raza-masjid-api"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+# Token secret: deploy ke baad set karein (DEPLOY.md Step 5)
+#   cd worker && wrangler secret put TOKEN_SECRET
+# Local dev ke liye [vars] me dummy value rakhi hai — production me secret use karein.
+[vars]
+TOKEN_SECRET = "change-me-in-production-via-wrangler-secret"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "raza-masjid-db"
+database_id = "REPLACE_AFTER_D1_CREATE"

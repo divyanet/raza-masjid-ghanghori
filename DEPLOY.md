@@ -1,106 +1,152 @@
 # Raza Masjid Ghanghori — Cloudflare Deploy Guide (Hinglish)
 
-Site do hisso me deploy hoti hai:
-1. **Worker + D1** — API aur database (admin ka data sabko live dikhta hai)
-2. **Pages** — Next.js frontend (static export, `out/` folder)
+Deploy **GetImgURL wali pattern** par hai — `@opennextjs/cloudflare` se Next.js app
+seedha Cloudflare Worker par chalti hai (Pages static export nahi).
 
-Koi bhi step karne se pehle Node.js 20+ aur Wrangler chahiye:
-```bash
-npm install -g wrangler
-```
+## Architecture
+
+| Hissa | Kya hai | Live URL (deploy ke baad) |
+|---|---|---|
+| **Next.js app** (OpenNext Worker) | `wrangler.jsonc`, naam `raza-masjid-ghanghori` | `https://raza-masjid-ghanghori.<subdomain>.workers.dev` |
+| **API Worker** | `worker/index.js` + `worker/wrangler.toml`, naam `raza-masjid-api` | `https://raza-masjid-api.<subdomain>.workers.dev` |
+| **D1 database** | `raza-masjid-db` — dono Workers se bound (`DB`) | — |
+
+Abhi **koi custom domain nahi hai** — pehle Workers.dev URL par live hoga
+(jaise GetImgURL `imgtourl.islamicpost9.workers.dev` par tha). `<subdomain>` wahi
+hoga jo `wrangler whoami` ke baad aapke Cloudflare account ka workers subdomain hai.
+Custom domain baad me Workers → Custom Domains se jod sakte hain.
+
+GitHub repo: **`divyanet/raza-masjid-ghanghori`** (main branch).
+Local repo ready hai — commit ho chuka hai, remote set hai. Push Step 7 me hai.
+
+---
+
+## Prereqs
+
+- Node.js 20+
+- Wrangler: `npm install -g wrangler` (ya repo ke devDependency se `npx wrangler`)
+- Cloudflare account (wahi jisme GetImgURL hai)
 
 ---
 
 ## Step 1 — Cloudflare login
 
 ```bash
-wrangler login
+cd raza-masjid-ghanghori-next
+npx wrangler login
 ```
-Browser khulega, Cloudflare account se login karein (wahi account jisme Pages hai).
+Browser khulega, Cloudflare account se login karein. Verify karein:
+```bash
+npx wrangler whoami
+```
 
 ## Step 2 — D1 database banayein
 
 ```bash
-cd raza-masjid-ghanghori-next
-wrangler d1 create raza-masjid-db
+npx wrangler d1 create raza-masjid-db
 ```
 
 Output me `database_id` milega (jaise `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`).
-Usse `wrangler.toml` me `REPLACE_AFTER_D1_CREATE` ki jagah daal dein.
+Usse **dono** jagah `REPLACE_AFTER_D1_CREATE` ki jagah daal dein:
+- `wrangler.jsonc` → `d1_databases[0].database_id`
+- `worker/wrangler.toml` → `[[d1_databases]].database_id`
 
 ## Step 3 — Schema aur seed data daalein
 
 ```bash
-wrangler d1 execute raza-masjid-db --file=./schema.sql
-wrangler d1 execute raza-masjid-db --file=./seed.sql
+npx wrangler d1 execute raza-masjid-db --file=./schema.sql
+npx wrangler d1 execute raza-masjid-db --file=./seed.sql
 ```
 
-Seed check — totals aise hone chahiye:
-- Donations: **₹1,50,000** (50000 + 35000 + 25000 + 15000 + 15000 + 10000)
-- Expenses: **₹45,000** (20000 + 8500 + 7000 + 6500 + 3000)
-
-Verify karne ke liye:
+Seed totals verify karein — ye exact hone chahiye:
 ```bash
-wrangler d1 execute raza-masjid-db --command="SELECT SUM(amount) FROM donations;"
-wrangler d1 execute raza-masjid-db --command="SELECT SUM(amount) FROM expenses;"
+npx wrangler d1 execute raza-masjid-db --command="SELECT SUM(amount) AS donations FROM donations;"
+# donations = 150000
+npx wrangler d1 execute raza-masjid-db --command="SELECT SUM(amount) AS expenses FROM expenses;"
+# expenses = 45000
 ```
 
-## Step 4 — Worker deploy karein
+Local verify (bina login ke) pehle hi ho chuka hai: donations **₹1,50,000**,
+expenses **₹45,000**, settings `Raza Masjid Ghanghori / Ghanghori`.
+
+## Step 4 — API Worker deploy karein
 
 ```bash
-wrangler deploy
+cd worker
+npx wrangler deploy
+cd ..
 ```
 
-Worker ka URL milega, jaise:
-`https://raza-masjid-api.<aapka-subdomain>.workers.dev`
-Is URL ko note kar lein — Step 7 me chahiye hoga.
+URL milega: `https://raza-masjid-api.<subdomain>.workers.dev` — isko note kar lein,
+Step 5 me `NEXT_PUBLIC_API_URL` me chahiye hoga.
 
 ## Step 5 — Token secret set karein
 
-Admin login token isi secret se sign hota hai. Koi bhi lamba random string rakhein:
+Admin login token isi secret se sign hota hai:
 
 ```bash
-wrangler secret put TOKEN_SECRET
-# prompt par koi strong random string paste karein, jaise: RazaMasjid-9f3k2-xxxx-xxxx
+cd worker
+npx wrangler secret put TOKEN_SECRET
+# prompt par koi strong random string paste karein
+cd ..
+npx wrangler deploy --config worker/wrangler.toml
 ```
 
-Secret set karne ke baad Worker dobara deploy karein:
+> Secret set karne ke baad API Worker dobara deploy karna zaroori hai.
+
+## Step 6 — Next.js app deploy karein (OpenNext)
+
+Pehle `wrangler.jsonc` me `vars` ki do placeholder values apne asli Workers.dev
+URL se badal dein:
+- `NEXT_PUBLIC_API_URL` → Step 4 wala API Worker URL
+- `NEXT_PUBLIC_SITE_URL` → `https://raza-masjid-ghanghori.<subdomain>.workers.dev`
+
+Phir deploy (yehi GetImgURL wala command hai):
 ```bash
-wrangler deploy
+npm run deploy
+# matlab: opennextjs-cloudflare build && opennextjs-cloudflare deploy
 ```
 
-## Step 6 — Frontend build karein
-
+Ya alag-alag:
 ```bash
-CF_STATIC_EXPORT=1 NEXT_PUBLIC_API_URL=https://raza-masjid-api.<aapka-subdomain>.workers.dev NEXT_PUBLIC_SITE_URL=https://raza-masjid-ghanghori.pages.dev npm run build
+npx opennextjs-cloudflare build
+npx opennextjs-cloudflare deploy
 ```
 
-`out/` folder banna chahiye jisme `index.html`, `hisaab/index.html`, `admin/index.html` hon.
+> Build-time env var ke taur par bhi de sakte hain (ye `wrangler.jsonc` vars se
+> upar hota hai):
+> ```bash
+> NEXT_PUBLIC_API_URL=https://raza-masjid-api.<subdomain>.workers.dev NEXT_PUBLIC_SITE_URL=https://raza-masjid-ghanghori.<subdomain>.workers.dev npm run deploy
+> ```
 
-> Bina live API ke sirf preview chahiye to `NEXT_PUBLIC_API_URL` hata dein — site demo
-> mode me chalegi (data sirf us browser ke localStorage me save hoga).
-
-## Step 7 — Cloudflare Pages par deploy karein
-
-**Option A — Git se (recommended, auto-deploy):**
-1. Is folder ko GitHub repo me push karein.
-2. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git.
-3. Repo chunein, Framework preset: **Next.js (Static HTML Export)** ya **None**.
-4. Build command: `CF_STATIC_EXPORT=1 NEXT_PUBLIC_API_URL=https://raza-masjid-api.<aapka-subdomain>.workers.dev npm run build`
-5. Build output directory: `out`
-6. Environment variables: `NEXT_PUBLIC_API_URL` = Worker URL, `NEXT_PUBLIC_SITE_URL` = Pages URL.
-7. Save and Deploy.
-
-**Option B — Direct upload (ek baar ke liye):**
+Local preview (deploy se pehle test):
 ```bash
-npx wrangler pages deploy out --project-name=raza-masjid-ghanghori
+npm run preview
+# matlab: opennextjs-cloudflare build && opennextjs-cloudflare preview
 ```
 
-## Step 8 — Cache purge (zaroori)
+## Step 7 — GitHub push karein
+
+Repo `divyanet/raza-masjid-ghanghori` GitHub par banayein (github.com → New repository,
+naam `raza-masjid-ghanghori`, public, README mat add karein — code me already hai).
+
+Local repo pehle se commit + remote-ready hai. Push karein:
+```bash
+cd raza-masjid-ghanghori-next
+git push -u origin main
+```
+
+> Note: is VM par `gh` ka divyanet token expired hai (`gh auth status` fail hota
+> hai). Push se pehle dobara login karein: `gh auth login -h github.com`
+> ya browser se repo banakar `git push` karein (browser password prompt dega).
+
+## Step 8 — Cache purge aur live check
 
 Deploy ke baad Cloudflare dashboard → Caching → Purge Everything karein,
-warna purana HTML 2 ghante tak dikh sakta hai. Phir apne Pages URL par
-nayi site kholkar check karein.
+warna purana HTML dikh sakta hai. Phir check karein:
+- `https://raza-masjid-ghanghori.<subdomain>.workers.dev/` — "Raza Masjid Ghanghori" dikhna chahiye
+- `.../hisaab` — chanda ₹1,50,000 / kharcha ₹45,000
+- `.../admin` — pehli baar setup form khulna chahiye
 
 ## Step 9 — Pehli baar Admin setup
 
@@ -110,16 +156,25 @@ nayi site kholkar check karein.
 3. Login karke placeholder entries ko edit/delete karke asli hisaab daal dein.
 4. Settings tab se masjid ka naam, gaon, about, contact aur saari namaz
    timings (Fajr, Zohar, Asr, Maghrib, Isha, Jumu'ah) badal sakte hain.
+5. Language upar se badal sakte hain — English / Hindi / Urdu (Urdu poora RTL).
 
 ---
 
-## Admin password bhool gaye to? (Reset)
-
-Password reset ka koi email flow nahi hai. D1 se admin row delete kar dein —
-uske baad `/admin` par dobara setup form khul jayega:
+## Fallback — sirf static Pages deploy (agar OpenNext na chale)
 
 ```bash
-wrangler d1 execute raza-masjid-db --command="DELETE FROM admins;"
+CF_STATIC_EXPORT=1 NEXT_PUBLIC_SITE_URL=https://raza-masjid-ghanghori.pages.dev npm run build
+npx wrangler pages deploy out --project-name=raza-masjid-ghanghori
+```
+Isme site static hogi; live API ke liye `NEXT_PUBLIC_API_URL` build se pehle
+env me set karein, warna demo mode (localStorage) chalega.
+
+## Admin password bhool gaye to? (Reset)
+
+D1 se admin row delete kar dein — uske baad `/admin` par dobara setup form khul jayega:
+
+```bash
+npx wrangler d1 execute raza-masjid-db --command="DELETE FROM admins;"
 ```
 
 **Note:** Ye command sirf wahi chalaye jiske paas Cloudflare account ka access hai.
@@ -129,7 +184,11 @@ Password kisi ko chat/email me mat bhejein.
 
 - Worker API CORS `*` par khula hai (public read ke liye); likhne wale
   (POST/PUT/DELETE) calls ke liye admin Bearer token zaroori hai.
-- Demo mode me admin password sirf us browser ke localStorage me rehta hai —
-  live mode me wo D1 `admins` table me hashed (SHA-256 + salt) rehta hai,
-  kabhi plaintext me nahi.
-- Custom domain baad me Pages → Custom domains se jod sakte hain.
+- Live mode me admin password D1 `admins` table me hashed (SHA-256 + salt)
+  rehta hai, kabhi plaintext me nahi. Demo mode (bina API URL) me password
+  sirf us browser ke localStorage me rehta hai.
+- `wrangler.toml` (API Worker) ab `worker/wrangler.toml` me hai; repo root me
+  sirf `wrangler.jsonc` (OpenNext app) hai — dono me same `database_id` hona chahiye.
+- Versions (verified build): Next 16.3.7, React 19.2.8, @opennextjs/cloudflare 1.20.6,
+  wrangler 4.143.0 — GetImgURL wala proven combo. Latest @opennextjs/cloudflare
+  (1.20.18) Next 16.3.7 ke saath peer-conflict deta hai, isliye pin kiya hai.

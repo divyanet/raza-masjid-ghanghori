@@ -1,8 +1,11 @@
 # Raza Masjid Ghanghori — Next.js (Cloudflare Pages + Worker + D1)
 
-Next.js 16 App Router, TypeScript, static export for Cloudflare Pages.
+Next.js 16 App Router, TypeScript, deployed on Cloudflare Workers via
+`@opennextjs/cloudflare` (GetImgURL wali pattern — `npm run deploy`).
 Live data Cloudflare Worker API + D1 database se aata hai; `NEXT_PUBLIC_API_URL`
 set na ho to site demo mode me chalti hai (seed data + browser localStorage).
+
+Static Pages fallback bhi hai: `CF_STATIC_EXPORT=1 npm run build` se `out/` banta hai.
 
 ## Structure
 

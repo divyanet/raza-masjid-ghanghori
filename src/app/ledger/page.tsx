@@ -399,7 +399,7 @@ export default function LedgerPage() {
                 );
               }
               return (
-                <tr key={`${e.kind}-${e.id}`}>
+                <tr key={`${e.kind}-${e.id}`} className={e.kind === "donation" ? "row-jama" : "row-kharcha"}>
                   <td>{i + 1}</td>
                   <td>{formatShortDate(e.date)}</td>
                   <td><strong>{e.label}</strong>{subline ? <><br /><small>{subline}</small></> : null}</td>

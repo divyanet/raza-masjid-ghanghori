@@ -21,18 +21,18 @@ export const SEED_DATA: MasjidData = {
     jumuah: "13:45",
   },
   donations: [
-    { id: 1, donor_name: "Juma Collection", amount: 3120, date: "2026-10-30", method: "Cash", note: "" },
+    { id: 1, donor_name: "Juma", amount: 3120, date: "2026-10-30", method: "Cash", note: "" },
     { id: 2, donor_name: "Sallu Khan ne Diye", amount: 12600, date: "2026-11-06", method: "Cash", note: "Pichli Dhadi Ke" },
-    { id: 3, donor_name: "Juma Collection", amount: 2970, date: "2026-11-06", method: "Cash", note: "" },
-    { id: 4, donor_name: "Juma Collection", amount: 3180, date: "2026-11-13", method: "Cash", note: "" },
-    { id: 5, donor_name: "Juma Collection", amount: 3680, date: "2026-11-20", method: "Cash", note: "" },
-    { id: 6, donor_name: "Juma Collection", amount: 2750, date: "2026-11-27", method: "Cash", note: "" },
+    { id: 3, donor_name: "Juma", amount: 2970, date: "2026-11-06", method: "Cash", note: "" },
+    { id: 4, donor_name: "Juma", amount: 3180, date: "2026-11-13", method: "Cash", note: "" },
+    { id: 5, donor_name: "Juma", amount: 3680, date: "2026-11-20", method: "Cash", note: "" },
+    { id: 6, donor_name: "Juma", amount: 2750, date: "2026-11-27", method: "Cash", note: "" },
     { id: 7, donor_name: "Nikah", amount: 4000, date: "2026-11-27", method: "Cash", note: "Maiser Dukandar Ladki" },
     { id: 8, donor_name: "Sally Khan Ne Diye", amount: 144581, date: "2026-11-27", method: "Cash", note: "" },
   ],
   expenses: [
-    { id: 1, title: "Generator Shade Construction", category: "Construction", amount: 6500, date: "2026-11-27", note: "जनरेटर की छत और जीने की रेलिंग" },
-    { id: 2, title: "Notice White Board Construction", category: "Construction", amount: 500, date: "2026-11-27", note: "" },
+    { id: 1, title: "Generator Shade", category: "Construction", amount: 6500, date: "2026-11-27", note: "जनरेटर की छत और जीने की रेलिंग" },
+    { id: 2, title: "Notice White Board", category: "Construction", amount: 500, date: "2026-11-27", note: "" },
   ],
   announcements: [
     { id: 1, title: "Jumuah Namaz", body: "Aaj Jumuah hai — namaz 1:45 PM par hai. Waqt par aayein.", date: "2026-11-27" },
@@ -132,7 +132,39 @@ export function latestEntryDate(data: MasjidData): string {
   return dates.sort().pop() || new Date().toISOString().slice(0, 10);
 }
 
+export interface CategoryGroup { label: string; amount: number; amounts: number[] }
+
 export interface MonthRow { key: string; label: string; donations: number; expenses: number }
+
+// Hisaab "Category-wise" rows (public copy): donation groups by donor (+ note),
+// in first-appearance order, then expense groups by category
+// ("Construction — Generator Shade + Notice White Board").
+export function categoryGroups(data: MasjidData): CategoryGroup[] {
+  const groups: CategoryGroup[] = [];
+  const index = new Map<string, CategoryGroup>();
+  const chronological = [...buildLedger(data)].reverse();
+  for (const e of chronological) {
+    if (e.kind !== "donation") continue;
+    const label = e.note ? `${e.label} — ${e.note}` : e.label;
+    let g = index.get(`d:${label}`);
+    if (!g) { g = { label, amount: 0, amounts: [] }; index.set(`d:${label}`, g); groups.push(g); }
+    g.amount += e.amount;
+    g.amounts.push(e.amount);
+  }
+  const expByCat = new Map<string, { titles: string[]; amount: number; amounts: number[] }>();
+  for (const e of chronological) {
+    if (e.kind !== "expense") continue;
+    const cur = expByCat.get(e.detail) || { titles: [], amount: 0, amounts: [] };
+    if (!cur.titles.includes(e.label)) cur.titles.push(e.label);
+    cur.amount += e.amount;
+    cur.amounts.push(e.amount);
+    expByCat.set(e.detail, cur);
+  }
+  for (const [cat, v] of expByCat) {
+    groups.push({ label: `${cat} — ${v.titles.join(" + ")}`, amount: v.amount, amounts: v.amounts });
+  }
+  return groups;
+}
 
 // Last `count` months ending at the latest entry month, including zero months
 // (public copy shows Nov + Oct + Sep + Aug 2026, zeros included).

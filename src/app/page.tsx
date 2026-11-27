@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
@@ -72,7 +71,7 @@ function countdown(secs: number): string {
 }
 
 export default function HomePage() {
-  const { lang, data, isLive } = useStore();
+  const { lang, data } = useStore();
   const s = data.settings;
   const tot = totals(data);
   const [now, setNow] = useState(() => new Date());
@@ -105,16 +104,15 @@ export default function HomePage() {
       )}
 
       <section className="hero">
-        <p className="bismillah" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+        <img src="/hero-mosque.jpg" alt="Raza Masjid Ghanghori — raat me safed masjid, hara gumbad, lambi minaar, chaand aur gaon ke khet" className="hero-img" />
+        <div className="hero-crescent" aria-hidden="true">☾</div>
         <h1 className="hero-title">{s.masjid_name.replace(" Ghanghori", "")}</h1>
         <p className="hero-village">Village {s.village}</p>
-        <img src="/hero-mosque.jpg" alt="Raza Masjid at night" className="hero-img" />
+        <p className="bismillah" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
       </section>
 
-      <div className={isLive ? "notice green" : "notice"}>{t(lang, isLive ? "liveMode" : "demoMode")}</div>
-
       <h2>{t(lang, "namazTimings")}</h2>
-      <p className="muted">{t(lang, "timingsNote")}</p>
+      <p className="muted">{t(lang, "jamaatTime")}</p>
       <div className="timings">
         {PRAYERS.map(([key, labelKey]) => (
           <div className="timing" key={key}>
@@ -125,15 +123,12 @@ export default function HomePage() {
       </div>
 
       <div className="grid-3" style={{ marginTop: 32 }}>
-        <div className="stat green"><small>{t(lang, "totalChanda")}</small><strong>{inr(tot.totalDonations)}</strong><span className="stat-sub">{t(lang, "totalJama")}</span></div>
+        <div className="stat green"><small>{t(lang, "totalJamaChanda")}</small><strong>{inr(tot.totalDonations)}</strong></div>
         <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong>{inr(tot.totalExpenses)}</strong></div>
-        <div className="stat gold"><small>{t(lang, "balance")}</small><strong>{inr(tot.balance)}</strong></div>
+        <div className="stat gold"><small>{t(lang, "balanceShesh")}</small><strong>{inr(tot.balance)}</strong></div>
       </div>
 
       <p className="muted" style={{ marginTop: 12 }}>{ledgerNote}</p>
-      <p style={{ marginTop: 12 }}>
-        <Link href="/hisaab">{t(lang, "viewHisaab")} →</Link>
-      </p>
 
       {isFriday && (
         <>

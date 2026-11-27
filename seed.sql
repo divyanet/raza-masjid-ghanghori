@@ -10,21 +10,21 @@ VALUES (1, 'Raza Masjid Ghanghori', 'Ghanghori',
   '05:30', '13:30', '16:45', '18:10', '19:45', '13:45');
 
 -- DONATIONS: 3120 + 12600 + 2970 + 3180 + 3680 + 2750 + 4000 + 144581 = 176881
--- Labels as shown on the public copy (2026-11-28); amounts/dates are HRK's table.
+-- Labels exactly as on the public copy's Bahi Khata register (2026-11-28).
 INSERT INTO donations (donor_name, amount, date, method, note) VALUES
-  ('Juma Collection', 3120, '2026-10-30', 'Cash', ''),
+  ('Juma', 3120, '2026-10-30', 'Cash', ''),
   ('Sallu Khan ne Diye', 12600, '2026-11-06', 'Cash', 'Pichli Dhadi Ke'),
-  ('Juma Collection', 2970, '2026-11-06', 'Cash', ''),
-  ('Juma Collection', 3180, '2026-11-13', 'Cash', ''),
-  ('Juma Collection', 3680, '2026-11-20', 'Cash', ''),
-  ('Juma Collection', 2750, '2026-11-27', 'Cash', ''),
+  ('Juma', 2970, '2026-11-06', 'Cash', ''),
+  ('Juma', 3180, '2026-11-13', 'Cash', ''),
+  ('Juma', 3680, '2026-11-20', 'Cash', ''),
+  ('Juma', 2750, '2026-11-27', 'Cash', ''),
   ('Nikah', 4000, '2026-11-27', 'Cash', 'Maiser Dukandar Ladki'),
   ('Sally Khan Ne Diye', 144581, '2026-11-27', 'Cash', '');
 
 -- EXPENSES: 6500 + 500 = 7000
 INSERT INTO expenses (title, category, amount, date, note) VALUES
-  ('Generator Shade Construction', 'Construction', 6500, '2026-11-27', 'जनरेटर की छत और जीने की रेलिंग'),
-  ('Notice White Board Construction', 'Construction', 500, '2026-11-27', '');
+  ('Generator Shade', 'Construction', 6500, '2026-11-27', 'जनरेटर की छत और जीने की रेलिंग'),
+  ('Notice White Board', 'Construction', 500, '2026-11-27', '');
 
 -- ANNOUNCEMENTS: Friday-only items, as on the public copy (2026-11-28)
 INSERT INTO announcements (title, body, date) VALUES

@@ -32,7 +32,7 @@ small, .muted { color: var(--muted); }
 
 /* Header */
 .header { border-bottom: 1px solid var(--line); background: #fbf7ec; position: sticky; top: 0; z-index: 10; }
-.header-inner { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+.header-inner { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); }
 .brand:hover { text-decoration: none; }
 .brand-mark {
@@ -45,7 +45,7 @@ small, .muted { color: var(--muted); }
 .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
 .brand-text strong { font-size: 1rem; }
 .brand-text small { color: var(--muted); font-size: 0.8rem; }
-.nav { display: flex; gap: 4px; margin-inline-start: auto; }
+.nav { display: flex; gap: 4px; }
 .nav-link { padding: 8px 14px; border-radius: 20px; color: var(--ink); font-weight: 600; }
 .nav-link:hover { background: var(--bg-soft); text-decoration: none; }
 .nav-link.active { background: var(--green-dark); color: #fff; }
@@ -89,7 +89,7 @@ small, .muted { color: var(--muted); }
 /* Tables */
 table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 th, td { text-align: start; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+th { color: var(--muted); font-size: 0.82rem; letter-spacing: 0.04em; }
 td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
 td input, td select { padding: 6px 8px; font-size: 0.9rem; min-width: 90px; }
 tfoot td { font-weight: 700; border-top: 2px solid var(--ink); background: var(--bg-soft); }
@@ -143,4 +143,21 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); out
 .footer { border-top: 1px solid var(--line); padding: 20px 0 32px; color: var(--muted); font-size: 0.9rem; }
 .announcement { border-inline-start: 4px solid var(--gold); padding: 4px 0 4px 14px; margin-bottom: 16px; }
 [dir="rtl"] .announcement { border-inline-start: none; border-inline-end: 4px solid var(--gold); padding: 4px 14px 4px 0; }
+.stat.dark { background: var(--green-dark); border-color: var(--green-dark); }
+.stat.dark small { color: #cfe3d6; }
+.stat.dark strong { color: #fff; }
+
+/* Ledger — Bahi Khata register (public copy) */
+.ledger-table thead th { background: var(--green-light); }
+.register-banner { background: var(--green-dark); color: #fff; text-align: center; border-radius: var(--radius); padding: 14px; margin-bottom: 16px; }
+.register-banner strong { display: block; font-size: 1.05rem; }
+.register-banner span { font-size: 0.9rem; opacity: 0.9; }
+.opening-row td { background: var(--bg-soft); }
+.total-row td { background: var(--bg-soft); }
+.closing-row td { background: var(--green-dark); color: #fff; }
+.filter-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.filter-row > div { flex: 1 1 160px; }
+.filter-row > div:first-child { flex: 2 1 220px; }
+.filter-row .btn { margin-top: 0; }
+
 .row-actions { white-space: nowrap; }

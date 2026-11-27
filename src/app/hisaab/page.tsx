@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { formatLongDate, latestEntryDate, recentMonthTotals, totals } from "../../lib/data";
+import { categoryGroups, formatMonthKey, monthTotals, totals } from "../../lib/data";
 import { inr } from "../../lib/types";
 import { t } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
@@ -9,66 +8,64 @@ import { useStore } from "../../lib/store";
 export default function HisaabPage() {
   const { lang, data } = useStore();
   const tot = totals(data);
-  const months = recentMonthTotals(data.donations, data.expenses, 4);
-  const latest = formatLongDate(latestEntryDate(data));
-  const n = data.donations.length + data.expenses.length;
-  const summary = t(lang, "entriesTill")
-    .replace("{n}", String(n))
-    .replace("{date}", latest);
+  // Months that have data, oldest first, plus a Total row (public copy).
+  const months = [...monthTotals(data.donations, data.expenses)].reverse();
+  const groups = categoryGroups(data);
 
   return (
     <>
-      <h1>{t(lang, "hisaab")}</h1>
+      <h1>{t(lang, "hisaabTitle")}</h1>
       <p className="muted">{t(lang, "hisaabTagline")}</p>
-      <p className="muted">{summary}</p>
 
       <div className="grid-3">
-        <div className="stat green">
-          <small>{t(lang, "totalJama")}</small><strong>{inr(tot.totalDonations)}</strong>
-          <span className="stat-sub">{t(lang, "entriesWord").replace("{n}", String(data.donations.length))}</span>
-        </div>
-        <div className="stat">
-          <small>{t(lang, "totalKharcha")}</small><strong>{inr(tot.totalExpenses)}</strong>
-          <span className="stat-sub">{t(lang, "entriesWord").replace("{n}", String(data.expenses.length))}</span>
-        </div>
-        <div className="stat gold">
-          <small>{t(lang, "balance")}</small><strong>{inr(tot.balance)}</strong>
-          <span className="stat-sub">{t(lang, "tillDate").replace("{date}", latest)}</span>
-        </div>
+        <div className="stat green"><small>{t(lang, "totalJamaChanda")}</small><strong>{inr(tot.totalDonations)}</strong></div>
+        <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong>{inr(tot.totalExpenses)}</strong></div>
+        <div className="stat dark"><small>{t(lang, "balanceShesh")}</small><strong>{inr(tot.balance)}</strong></div>
       </div>
 
-      <p style={{ marginTop: 12 }}>
-        <Link href="/ledger">{t(lang, "viewLedger")} →</Link>
-      </p>
-
       <h2>{t(lang, "monthWise")}</h2>
-      <p className="muted">{t(lang, "monthSub")}</p>
       <div className="card table-wrap">
         <table>
           <thead>
-            <tr><th>{t(lang, "month")}</th><th className="num">{t(lang, "jama")}</th><th className="num">{t(lang, "kharcha")}</th></tr>
+            <tr><th>{t(lang, "month")}</th><th className="num">{t(lang, "jamaCol")}</th><th className="num">{t(lang, "kharchaCol")}</th></tr>
           </thead>
           <tbody>
-            {months.map((m) => (
-              <tr key={m.key}><td>{m.label}</td><td className="num">{inr(m.donations)}</td><td className="num">{inr(m.expenses)}</td></tr>
+            {months.map(([m, v]) => (
+              <tr key={m}>
+                <td>{formatMonthKey(m)}</td>
+                <td className="num">{v.donations ? inr(v.donations) : "—"}</td>
+                <td className="num">{v.expenses ? inr(v.expenses) : "—"}</td>
+              </tr>
             ))}
           </tbody>
+          <tfoot>
+            <tr>
+              <td><strong>{t(lang, "total")}</strong></td>
+              <td className="num"><strong>{inr(tot.totalDonations)}</strong></td>
+              <td className="num"><strong>{inr(tot.totalExpenses)}</strong></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
 
       <h2>{t(lang, "categoryBreakdown")}</h2>
-      <p className="muted">{t(lang, "categorySub")}</p>
       <div className="card table-wrap">
         <table>
           <thead>
-            <tr><th>{t(lang, "category")}</th><th className="num">{t(lang, "amount")}</th></tr>
+            <tr><th>{t(lang, "category")}</th><th className="num">{t(lang, "amount")} (₹)</th></tr>
           </thead>
           <tbody>
-            <tr><td>{t(lang, "jama")}</td><td className="num">{inr(tot.totalDonations)}</td></tr>
-            <tr><td>{t(lang, "kharcha")}</td><td className="num">{inr(tot.totalExpenses)}</td></tr>
+            {groups.map((g) => (
+              <tr key={g.label}><td>{g.label}</td><td className="num">{inr(g.amount)}</td></tr>
+            ))}
           </tbody>
         </table>
       </div>
+      {groups.filter((g) => g.amounts.length > 1).map((g) => (
+        <p className="muted" key={g.label}>
+          {g.label} {t(lang, "jama")}: {g.amounts.map((a) => inr(a)).join(" + ")} = {inr(g.amount)}
+        </p>
+      ))}
     </>
   );
 }

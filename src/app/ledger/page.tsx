@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   addDonation, addExpense, deleteDonation, deleteExpense, isLoggedIn,
   updateDonation, updateExpense,
 } from "../../lib/api";
-import { buildLedger, formatShortDate, type LedgerEntry } from "../../lib/data";
+import { buildLedger, formatMonthKey, formatShortDate, type LedgerEntry } from "../../lib/data";
 import { t } from "../../lib/i18n";
 import { exportLedgerImage, exportLedgerPdf, type LedgerExportData } from "../../lib/ledger-export";
 import { useStore } from "../../lib/store";
@@ -34,11 +33,13 @@ function csvCell(v: string | number): string {
   return `"${s}"`;
 }
 
+// Plain Indian number, no ₹ sign — the Bahi Khata register shows +3,120 / −6,500.
+const fmtNum = (n: number) => n.toLocaleString("en-IN");
+
 export default function LedgerPage() {
   const { lang, data, refresh } = useStore();
   const [authed, setAuthed] = useState(false);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const [monthFilter, setMonthFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | Kind>("all");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
@@ -55,23 +56,27 @@ export default function LedgerPage() {
   useEffect(() => {
     if (exported) { URL.revokeObjectURL(exported.url); setExported(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fromDate, toDate, typeFilter, query]);
+  }, [monthFilter, typeFilter, query]);
 
   const entries = useMemo(() => buildLedger(data), [data]);
 
   // Traditional ledger order: oldest first, so the running balance grows downward.
   const chronological = useMemo(() => [...entries].reverse(), [entries]);
 
+  const months = useMemo(() => {
+    const set = new Set(entries.map((e) => e.date.slice(0, 7)));
+    return [...set].sort();
+  }, [entries]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return chronological.filter((e) => {
-      if (fromDate && e.date < fromDate) return false;
-      if (toDate && e.date > toDate) return false;
+      if (monthFilter && !e.date.startsWith(monthFilter)) return false;
       if (typeFilter !== "all" && e.kind !== typeFilter) return false;
       if (q && !(e.label + " " + e.detail + " " + e.note).toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [chronological, fromDate, toDate, typeFilter, query]);
+  }, [chronological, monthFilter, typeFilter, query]);
 
   // Opening balance = balance just before the first shown entry (0 when showing all).
   const openingBalance = useMemo(() => {
@@ -85,14 +90,19 @@ export default function LedgerPage() {
   const fJama = filtered.filter((e) => e.kind === "donation").reduce((s, e) => s + e.amount, 0);
   const fKharcha = filtered.filter((e) => e.kind === "expense").reduce((s, e) => s + e.amount, 0);
 
+  // Vivaran sub-line: donations show the note; expenses show "Category — note".
+  const subLine = (e: LedgerEntry): string => {
+    if (e.kind === "donation") return e.note;
+    return e.note ? `${e.detail} — ${e.note}` : e.detail;
+  };
+
   function fail(e: unknown) {
     setError(e instanceof Error ? e.message : "Error");
     setOk("");
   }
 
   function exportData(): LedgerExportData {
-    const period = fromDate || toDate
-      ? `${fromDate || "…"} — ${toDate || "…"}`
+    const period = monthFilter ? formatMonthKey(monthFilter)
       : filtered.length ? `${filtered[0].date} — ${filtered[filtered.length - 1].date}` : "—";
     return {
       entries: filtered,
@@ -218,30 +228,17 @@ export default function LedgerPage() {
     URL.revokeObjectURL(url);
   }
 
-  function clearFilters() {
-    setFromDate(""); setToDate(""); setQuery(""); setTypeFilter("all");
-  }
+  const sub = t(lang, "ledgerSub")
+    .replace("{o}", inr(openingBalance))
+    .replace("{c}", inr(closingBalance));
 
   return (
     <>
-      <h1>{t(lang, "ledger")}</h1>
-      <p className="muted">{t(lang, "ledgerTagline")}</p>
-
-      <div className="grid-4">
-        <div className="stat"><small>{t(lang, "openingBalance")}</small><strong>{inr(openingBalance)}</strong></div>
-        <div className="stat green"><small>{t(lang, "totalJama")}</small><strong>{inr(fJama)}</strong></div>
-        <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong>{inr(fKharcha)}</strong></div>
-        <div className="stat gold"><small>{t(lang, "closingBalance")}</small><strong>{inr(closingBalance)}</strong></div>
-      </div>
+      <h2>{t(lang, "ledger")}</h2>
+      <p className="muted">{sub}</p>
 
       {error && <p className="error">{error}</p>}
       {ok && <p className="success">{ok}</p>}
-
-      {!authed && (
-        <p className="notice">
-          {t(lang, "loginToEdit")} <Link href="/admin">{t(lang, "adminLogin")} →</Link>
-        </p>
-      )}
 
       {authed && (
         <div className="card">
@@ -296,44 +293,28 @@ export default function LedgerPage() {
       )}
 
       <div className="card">
-        <div className="form-row" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
+        <div className="filter-row">
           <div>
-            <label>{t(lang, "from")}</label>
-            <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t(lang, "searchLedger")} aria-label={t(lang, "searchLedger")} />
           </div>
           <div>
-            <label>{t(lang, "to")}</label>
-            <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+            <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as "all" | Kind)} aria-label={t(lang, "entryType")}>
+              <option value="all">{t(lang, "typeAll")}</option>
+              <option value="donation">{t(lang, "typeJamaOnly")}</option>
+              <option value="expense">{t(lang, "typeKharchaOnly")}</option>
+            </select>
           </div>
           <div>
-            <label>{t(lang, "searchLedger")}</label>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t(lang, "searchLedger")} />
+            <select value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} aria-label={t(lang, "month")}>
+              <option value="">{t(lang, "monthAll")}</option>
+              {months.map((m) => <option key={m} value={m}>{formatMonthKey(m)}</option>)}
+            </select>
           </div>
+          <button className="btn secondary small" type="button" onClick={downloadCSV}>{t(lang, "csvBtn")}</button>
+          <button className="btn secondary small" type="button" onClick={saveImage} disabled={busy}>{t(lang, "imageBtn")}</button>
+          <button className="btn secondary small" type="button" onClick={savePdf} disabled={busy}>{t(lang, "pdfBtn")}</button>
+          <button className="btn secondary small" type="button" onClick={() => window.print()}>{t(lang, "printBtn")}</button>
         </div>
-        <p style={{ marginTop: 12 }}>
-          <button className="btn secondary small" type="button" onClick={clearFilters}>{t(lang, "clear")}</button>
-          <span className="tabs" style={{ display: "inline-flex", margin: "0 0 0 8px" }}>
-            {(["all", "donation", "expense"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                className={`tab-btn${typeFilter === k ? " active" : ""}`}
-                onClick={() => setTypeFilter(k)}
-              >
-                {k === "all" ? t(lang, "all") : k === "donation" ? t(lang, "jama") : t(lang, "kharcha")}
-              </button>
-            ))}
-          </span>
-        </p>
-        <p className="muted">
-          {t(lang, "entriesWord").replace("{n}", String(filtered.length))}
-        </p>
-        <p>
-          <button className="btn secondary small" type="button" onClick={downloadCSV}>{t(lang, "downloadCSV")}</button>
-          <button className="btn secondary small" type="button" onClick={saveImage} disabled={busy}>{t(lang, "saveImage")}</button>
-          <button className="btn secondary small" type="button" onClick={savePdf} disabled={busy}>{t(lang, "downloadPDF")}</button>
-          <button className="btn secondary small" type="button" onClick={() => window.print()}>{t(lang, "printLedger")}</button>
-        </p>
       </div>
 
       {exported && (
@@ -351,53 +332,64 @@ export default function LedgerPage() {
         </div>
       )}
 
+      <div className="register-banner">
+        <strong>{data.settings.masjid_name.replace(" Ghanghori", "")} — Village {data.settings.village}</strong>
+        <span>{t(lang, "registerBannerSub")}</span>
+      </div>
+
       <div className="card table-wrap">
-        <table>
+        <table className="ledger-table">
           <thead>
             <tr>
-              <th>{t(lang, "srNo")}</th><th>{t(lang, "date")}</th><th>{t(lang, "entryType")}</th><th>{t(lang, "donor")}</th>
-              <th>{t(lang, "method")}</th><th className="num">{t(lang, "jama")}</th>
-              <th className="num">{t(lang, "kharcha")}</th><th className="num">{t(lang, "runningBalance")}</th>
+              <th>{t(lang, "srNo")}</th><th>{t(lang, "tareekh")}</th><th>{t(lang, "vivaran")}</th>
+              <th className="num">{t(lang, "jamaCol")}</th>
+              <th className="num">{t(lang, "kharchaCol")}</th>
+              <th className="num">{t(lang, "sheshCol")}</th>
               {authed && <th></th>}
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 && (
-              <tr><td colSpan={authed ? 9 : 8} className="muted">{t(lang, "noEntries")}</td></tr>
+              <tr><td colSpan={authed ? 7 : 6} className="muted">{t(lang, "noEntries")}</td></tr>
             )}
             {filtered.length > 0 && (
-              <tr>
-                <td>—</td><td>—</td><td>—</td>
-                <td colSpan={2}><strong>{t(lang, "openingBalance")}</strong></td>
-                <td className="num">—</td><td className="num">—</td>
+              <tr className="opening-row">
+                <td colSpan={3}><strong>{t(lang, "openingBalance")}</strong></td>
+                <td></td><td></td>
                 <td className="num"><strong>{inr(openingBalance)}</strong></td>
                 {authed && <td></td>}
               </tr>
             )}
             {filtered.map((e, i) => {
               const isEditing = editing?.kind === e.kind && editing?.id === e.id;
+              const subline = subLine(e);
               if (isEditing) {
                 return (
                   <tr key={`${e.kind}-${e.id}`}>
                     <td>—</td>
                     <td><input type="date" value={editForm.date} onChange={(ev) => setEditForm({ ...editForm, date: ev.target.value })} required /></td>
-                    <td>{e.kind === "donation" ? t(lang, "jama") : t(lang, "kharcha")}</td>
-                    <td><input value={editForm.label} onChange={(ev) => setEditForm({ ...editForm, label: ev.target.value })} required /></td>
                     <td>
+                      <input value={editForm.label} onChange={(ev) => setEditForm({ ...editForm, label: ev.target.value })} required />
                       {editForm.kind === "donation" ? (
-                        <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })}>
+                        <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })} style={{ marginTop: 6 }}>
                           <option>Cash</option><option>UPI</option><option>Bank</option>
                         </select>
                       ) : (
-                        <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })}>
+                        <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })} style={{ marginTop: 6 }}>
                           {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
                         </select>
                       )}
                     </td>
-                    <td className="num" colSpan={e.kind === "donation" ? 1 : 2}>
-                      <input type="number" min={1} value={editForm.amount} onChange={(ev) => setEditForm({ ...editForm, amount: ev.target.value })} required />
-                    </td>
-                    {e.kind === "donation" && <td className="num">—</td>}
+                    {e.kind === "donation" ? (
+                      <td className="num"><input type="number" min={1} value={editForm.amount} onChange={(ev) => setEditForm({ ...editForm, amount: ev.target.value })} required /></td>
+                    ) : (
+                      <td className="num">—</td>
+                    )}
+                    {e.kind === "expense" ? (
+                      <td className="num"><input type="number" min={1} value={editForm.amount} onChange={(ev) => setEditForm({ ...editForm, amount: ev.target.value })} required /></td>
+                    ) : (
+                      <td className="num">—</td>
+                    )}
                     <td className="num">{inr(e.balanceAfter)}</td>
                     <td className="row-actions">
                       <button className="btn small" type="button" onClick={() => submitEdit()} disabled={busy}>{t(lang, "save")}</button>
@@ -407,14 +399,12 @@ export default function LedgerPage() {
                 );
               }
               return (
-                <tr key={`${e.kind}-${e.id}`} className={e.kind === "donation" ? "row-jama" : "row-kharcha"}>
+                <tr key={`${e.kind}-${e.id}`}>
                   <td>{i + 1}</td>
                   <td>{formatShortDate(e.date)}</td>
-                  <td><span className={e.kind === "donation" ? "badge badge-jama" : "badge badge-kharcha"}>{e.kind === "donation" ? t(lang, "jama") : t(lang, "kharcha")}</span></td>
-                  <td>{e.label}{e.note ? <><br /><small>{e.note}</small></> : null}</td>
-                  <td>{e.detail}</td>
-                  <td className="num amt-jama">{e.kind === "donation" ? `+ ${inr(e.amount)}` : "—"}</td>
-                  <td className="num amt-kharcha">{e.kind === "expense" ? `− ${inr(e.amount)}` : "—"}</td>
+                  <td><strong>{e.label}</strong>{subline ? <><br /><small>{subline}</small></> : null}</td>
+                  <td className="num amt-jama">{e.kind === "donation" ? `+${fmtNum(e.amount)}` : "—"}</td>
+                  <td className="num amt-kharcha">{e.kind === "expense" ? `−${fmtNum(e.amount)}` : "—"}</td>
                   <td className="num"><strong>{inr(e.balanceAfter)}</strong></td>
                   {authed && (
                     <td className="row-actions">
@@ -428,10 +418,15 @@ export default function LedgerPage() {
           </tbody>
           {filtered.length > 0 && (
             <tfoot>
-              <tr>
-                <td colSpan={5}><strong>{t(lang, "total")} — {t(lang, "closingBalance")}</strong></td>
-                <td className="num amt-jama">+ {inr(fJama)}</td>
-                <td className="num amt-kharcha">− {inr(fKharcha)}</td>
+              <tr className="total-row">
+                <td colSpan={3}><strong>{t(lang, "total")}</strong></td>
+                <td className="num amt-jama"><strong>{inr(fJama)}</strong></td>
+                <td className="num amt-kharcha"><strong>{inr(fKharcha)}</strong></td>
+                <td></td>
+                {authed && <td></td>}
+              </tr>
+              <tr className="closing-row">
+                <td colSpan={5}><strong>{t(lang, "closingBalance")}</strong></td>
                 <td className="num"><strong>{inr(closingBalance)}</strong></td>
                 {authed && <td></td>}
               </tr>

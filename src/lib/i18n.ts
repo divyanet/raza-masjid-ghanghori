@@ -10,7 +10,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
   en: {
     home: "Home", hisaab: "Hisaab", admin: "Admin",
     tagline: "Village mosque — open accounts for everyone",
-    namazTimings: "Namaz Timings", announcements: "Announcements",
+    namazTimings: "Namaz Timings", jamaatTime: "Jamaat time", announcements: "Announcements",
     totalChanda: "Total Chanda", totalKharcha: "Total Kharcha", balance: "Balance Remaining",
     viewHisaab: "View Full Hisaab", noAnnouncements: "No announcements yet.",
     chandaList: "Chanda List", kharchaList: "Kharcha List",
@@ -27,7 +27,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     edit: "Edit", delete: "Delete", cancel: "Cancel",
     masjidSettings: "Masjid Settings", masjidName: "Masjid Name", village: "Village",
     about: "About", phone: "Phone", address: "Address",
-    fajr: "Fajr", zohar: "Zohar", asr: "Asr", maghrib: "Maghrib", isha: "Isha", jumuah: "Jumu'ah",
+    fajr: "Fajr", zohar: "Dhuhr (Zohar)", asr: "Asr", maghrib: "Maghrib", isha: "Isha", jumuah: "Jumu'ah",
     saveSettings: "Save Settings", settingsSaved: "Settings saved.",
     entrySaved: "Saved.", entryDeleted: "Deleted.",
     wrongLogin: "Wrong username or password.",
@@ -55,7 +55,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
   hi: {
     home: "होम", hisaab: "हिसाब", admin: "एडमिन",
     tagline: "गाँव की मस्जिद — सबके लिए खुला हिसाब",
-    namazTimings: "नमाज़ का समय", announcements: "ऐलान",
+    namazTimings: "नमाज़ का समय", jamaatTime: "जमात का समय", announcements: "ऐलान",
     totalChanda: "कुल चंदा", totalKharcha: "कुल खर्चा", balance: "बचा हुआ",
     viewHisaab: "पूरा हिसाब देखें", noAnnouncements: "अभी कोई ऐलान नहीं है।",
     chandaList: "चंदा सूची", kharchaList: "खर्चा सूची",
@@ -100,7 +100,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
   ur: {
     home: "ہوم", hisaab: "حساب", admin: "ایڈمن",
     tagline: "گاؤں کی مسجد — سب کے لیے کھلا حساب",
-    namazTimings: "نماز کے اوقات", announcements: "اعلانات",
+    namazTimings: "نماز کے اوقات", jamaatTime: "جماعت کا وقت", announcements: "اعلانات",
     totalChanda: "کل چندہ", totalKharcha: "کل خرچ", balance: "باقی رقم",
     viewHisaab: "مکمل حساب دیکھیں", noAnnouncements: "ابھی کوئی اعلان نہیں ہے۔",
     chandaList: "چندہ کی فہرست", kharchaList: "خرچ کی فہرست",

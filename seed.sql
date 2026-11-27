@@ -7,7 +7,7 @@ INSERT OR REPLACE INTO settings (id, masjid_name, village, about, phone, address
 VALUES (1, 'Raza Masjid Ghanghori', 'Ghanghori',
   'Raza Masjid Ghanghori gaon ki masjid hai. Yahan paanch waqt ki namaz, Jumu''ah aur bachon ki taleem hoti hai. Chanda aur kharcha ka poora hisaab is website par sabke liye khula hai.',
   '', 'Village Ghanghori',
-  '05:15', '13:00', '16:30', '17:45', '19:30', '13:00');
+  '05:30', '13:30', '16:45', '18:10', '19:45', '13:45');
 
 -- DONATIONS: 3120 + 12600 + 2970 + 3180 + 3680 + 2750 + 4000 + 144581 = 176881
 INSERT INTO donations (donor_name, amount, date, method, note) VALUES

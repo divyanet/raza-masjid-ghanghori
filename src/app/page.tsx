@@ -15,6 +15,14 @@ const PRAYERS = [
   ["jumuah", "jumuah"],
 ] as const;
 
+function formatTime(hhmm: string): string {
+  if (!/^\d{1,2}:\d{2}$/.test(hhmm)) return hhmm;
+  const [h, m] = hhmm.split(":").map(Number);
+  const ampm = h >= 12 ? "PM" : "AM";
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return `${hour}:${String(m).padStart(2, "0")} ${ampm}`;
+}
+
 export default function HomePage() {
   const { lang, data, isLive } = useStore();
   const s = data.settings;
@@ -23,14 +31,13 @@ export default function HomePage() {
   return (
     <>
       <section className="hero">
-        <h1>{s.masjid_name}</h1>
-        <div className="gold-rule" aria-hidden="true" />
+        <img src="/hero-mosque.jpg" alt="Raza Masjid at night" className="hero-img" />
+        <div className="hero-crescent" aria-hidden="true">☾</div>
+        <h1 className="hero-title">{s.masjid_name.replace(" Ghanghori", "")}</h1>
+        <p className="hero-village">Village {s.village}</p>
+        <p className="bismillah" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
         <p>{s.about}</p>
-        <p className="muted">
-          {s.village}
-          {s.phone ? ` · ${s.phone}` : ""}
-          {s.address ? ` · ${s.address}` : ""}
-        </p>
+        {s.phone ? <p className="muted">{s.phone}</p> : null}
       </section>
 
       <div className={isLive ? "notice green" : "notice"}>{t(lang, isLive ? "liveMode" : "demoMode")}</div>
@@ -46,11 +53,12 @@ export default function HomePage() {
       </p>
 
       <h2>{t(lang, "namazTimings")}</h2>
+      <p className="muted">{t(lang, "jamaatTime")}</p>
       <div className="timings">
         {PRAYERS.map(([key, labelKey]) => (
           <div className="timing" key={key}>
             <small>{t(lang, labelKey)}</small>
-            <strong>{s[key]}</strong>
+            <strong>{formatTime(s[key])}</strong>
           </div>
         ))}
       </div>

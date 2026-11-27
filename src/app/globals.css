@@ -6,9 +6,9 @@
   --gold-light: #fbf6e3;
   --ink: #1a2b24;
   --muted: #5c6f66;
-  --line: #e3e8e5;
-  --bg: #ffffff;
-  --bg-soft: #f6f8f7;
+  --line: #e5ddc4;
+  --bg: #fbf7ec;
+  --bg-soft: #f4eedd;
   --danger: #b3261e;
   --radius: 12px;
 }
@@ -31,7 +31,7 @@ p { margin: 0 0 12px; }
 small, .muted { color: var(--muted); }
 
 /* Header */
-.header { border-bottom: 1px solid var(--line); background: #fff; position: sticky; top: 0; z-index: 10; }
+.header { border-bottom: 1px solid var(--line); background: #fbf7ec; position: sticky; top: 0; z-index: 10; }
 .header-inner { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); }
 .brand:hover { text-decoration: none; }
@@ -46,17 +46,21 @@ small, .muted { color: var(--muted); }
 .brand-text strong { font-size: 1rem; }
 .brand-text small { color: var(--muted); font-size: 0.8rem; }
 .nav { display: flex; gap: 4px; margin-inline-start: auto; }
-.nav-link { padding: 8px 12px; border-radius: 8px; color: var(--ink); font-weight: 600; }
+.nav-link { padding: 8px 14px; border-radius: 20px; color: var(--ink); font-weight: 600; }
 .nav-link:hover { background: var(--bg-soft); text-decoration: none; }
-.nav-link.active { background: var(--green-light); color: var(--green-dark); }
+.nav-link.active { background: var(--green-dark); color: #fff; }
 .lang-switch { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .lang-btn { background: #fff; border: 0; padding: 7px 10px; cursor: pointer; font-size: 0.85rem; color: var(--ink); }
-.lang-btn.active { background: var(--green); color: #fff; }
+.lang-btn.active { background: var(--gold); color: #1a2b24; }
 
-/* Hero */
-.hero { background: linear-gradient(180deg, var(--green-light), #fff); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 24px; margin-bottom: 24px; }
-.hero h1 { color: var(--green-dark); }
-.hero .gold-rule { width: 64px; height: 4px; background: var(--gold); border-radius: 2px; margin: 12px 0; }
+/* Hero — preview design: illustration, crescent, centred title */
+.hero { background: transparent; border: 0; border-radius: 0; padding: 0 0 8px; margin-bottom: 24px; text-align: center; }
+.hero-img { width: 100%; border-radius: 16px; display: block; margin-bottom: 20px; }
+.hero-crescent { color: var(--gold); font-size: 1.8rem; line-height: 1; }
+.hero-title { font-size: 2.4rem; color: var(--green-dark); margin: 8px 0 4px; }
+.hero-village { color: var(--muted); font-size: 1.05rem; margin-bottom: 8px; }
+.bismillah { font-size: 1.25rem; color: var(--green-dark); margin-bottom: 16px; }
+.hero .gold-rule { width: 64px; height: 4px; background: var(--gold); border-radius: 2px; margin: 12px auto; }
 
 /* Cards / stats */
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }

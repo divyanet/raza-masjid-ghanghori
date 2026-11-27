@@ -22,11 +22,11 @@ body {
 }
 a { color: var(--green); text-decoration: none; }
 a:hover { text-decoration: underline; }
-.container { max-width: 1033px; margin: 0 auto; padding: 0 16px; }
+.container { max-width: 1065px; margin: 0 auto; padding: 0 16px; }
 main { padding: 28px 0 64px; min-height: 60vh; }
-h1 { font-family: Georgia, "Times New Roman", serif; font-size: 2rem; line-height: 1.25; margin: 0 0 8px; }
-h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.85rem; margin: 40px 0 16px; }
-h3 { font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; margin: 0 0 8px; }
+h1 { font-family: Georgia, "Times New Roman", serif; font-size: 2rem; line-height: 1.25; margin: 0 0 8px; color: var(--green-dark); }
+h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.85rem; margin: 40px 0 16px; color: var(--green-dark); }
+h3 { font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; margin: 0 0 8px; color: var(--green-dark); }
 p { margin: 0 0 12px; }
 small, .muted { color: var(--muted); }
 
@@ -55,7 +55,7 @@ small, .muted { color: var(--muted); }
 
 /* Hero — preview design: illustration, crescent, centred title */
 .hero { background: transparent; border: 0; border-radius: 0; padding: 0 0 8px; margin-bottom: 24px; text-align: center; }
-.hero-img { width: 100%; border-radius: 20px; display: block; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+.hero-img { width: 100%; aspect-ratio: 1.84; object-fit: cover; object-position: center right; border-radius: 20px; display: block; margin-bottom: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
 .hero-crescent { color: var(--gold); font-size: 1.8rem; line-height: 1; }
 .hero-title { font-family: Georgia, "Times New Roman", serif; font-size: 4rem; color: var(--green-dark); margin: 8px 0 4px; }
 .hero-village { color: var(--muted); font-size: 1.25rem; margin-bottom: 8px; }
@@ -77,7 +77,7 @@ small, .muted { color: var(--muted); }
 /* Cards / stats */
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 640px) { .grid-3 { grid-template-columns: 1fr; } }
-.stat { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: #fff; }
+.stat { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: #fff; text-align: center; }
 .stat small { display: block; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .stat strong { font-size: 1.875rem; display: block; margin-top: 4px; }
 .jama-amt { color: #137a3e; }
@@ -151,7 +151,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); out
 /* Ledger — Bahi Khata register (public copy) */
 .ledger-table thead th { background: var(--green-light); color: var(--green-dark); font-weight: 700; }
 .ledger-table td { padding: 14px 18px; }
-.register-banner { background: var(--green-dark); color: #fff; text-align: center; border-radius: 12px 12px 0 0; padding: 18px 14px; margin-bottom: 0; }
+.register-banner { background: var(--green-dark); color: #fff; text-align: center; border-radius: 0; padding: 18px 14px; margin-bottom: 0; }
 .register-banner strong { display: block; font-family: Georgia, "Times New Roman", serif; font-size: 1.5rem; }
 .register-banner span { font-size: 0.9rem; opacity: 0.9; }
 .opening-row td { background: var(--bg-soft); }
@@ -168,10 +168,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); out
 .btn-img { background: #0b5d3b; }
 .btn-pdf { background: #8a2d20; }
 .btn-print { background: #7a6428; }
-.ledger-wrap { border: 2px solid var(--green-dark); border-radius: 0 0 12px 12px; border-top: none; margin-top: 0; box-shadow: 0 8px 24px rgba(10,61,42,0.12); }
+.ledger-unit { border: 2px solid var(--green-dark); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+.ledger-wrap { border: none; border-radius: 0; margin: 0; box-shadow: none; }
+.ledger-table th:first-child, .ledger-table td:first-child { width: 52px; }
 
 /* Mint note strip (public copy: Home ledger note + Hisaab Juma note) */
-.note-strip { background: var(--green-light); border-radius: 12px; padding: 16px; text-align: center; font-size: 0.95rem; color: var(--ink); }
+.note-strip { background: var(--green-light); border-radius: 12px; padding: 16px; text-align: left; font-size: 0.95rem; color: var(--ink); }
 
 /* Hisaab tables (public copy): beige header, dark bold header text, white Total row */
 .hisaab-table thead th { background: #f7f1de; color: var(--ink); font-weight: 700; }

@@ -292,7 +292,7 @@ export default function LedgerPage() {
         </div>
       )}
 
-      <div className="card">
+      <div style={{ marginBottom: 16 }}>
         <div className="filter-row">
           <div>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t(lang, "searchLedger")} aria-label={t(lang, "searchLedger")} />
@@ -334,12 +334,12 @@ export default function LedgerPage() {
         </div>
       )}
 
-      <div className="register-banner">
-        <strong>{data.settings.masjid_name.replace(" Ghanghori", "")} — Village {data.settings.village}</strong>
-        <span>{t(lang, "registerBannerSub")}</span>
-      </div>
-
-      <div className="card table-wrap ledger-wrap">
+      <div className="ledger-unit">
+        <div className="register-banner">
+          <strong>{data.settings.masjid_name.replace(" Ghanghori", "")} — Village {data.settings.village}</strong>
+          <span>{t(lang, "registerBannerSub")}</span>
+        </div>
+        <div className="card table-wrap ledger-wrap">
         <table className="ledger-table">
           <thead>
             <tr>
@@ -435,6 +435,7 @@ export default function LedgerPage() {
             </tfoot>
           )}
         </table>
+        </div>
       </div>
     </>
   );

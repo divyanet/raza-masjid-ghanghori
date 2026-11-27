@@ -62,6 +62,18 @@ small, .muted { color: var(--muted); }
 .bismillah { font-size: 1.25rem; color: var(--green-dark); margin-bottom: 16px; }
 .hero .gold-rule { width: 64px; height: 4px; background: var(--gold); border-radius: 2px; margin: 12px auto; }
 
+/* Friday-only bar (public copy): date + Jumu'ah Day + countdown + next prayer */
+.friday-bar { border: 1px solid #e8d9a0; background: var(--gold-light); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; text-align: center; }
+.friday-date { font-weight: 700; color: var(--green-dark); }
+.jumuah-badge { display: inline-block; background: var(--green); color: #fff; border-radius: 20px; padding: 4px 14px; font-weight: 700; margin: 8px 0; }
+.friday-countdown { font-size: 1.8rem; font-weight: 700; color: var(--green-dark); font-variant-numeric: tabular-nums; }
+.friday-next { color: var(--muted); }
+
+/* 4-up stats (Ledger totals: Opening, Jama, Kharcha, Closing) */
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 640px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+.stat-sub { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+
 /* Cards / stats */
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 640px) { .grid-3 { grid-template-columns: 1fr; } }

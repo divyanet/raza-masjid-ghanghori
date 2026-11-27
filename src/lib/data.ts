@@ -21,22 +21,22 @@ export const SEED_DATA: MasjidData = {
     jumuah: "13:45",
   },
   donations: [
-    { id: 1, donor_name: "Juma", amount: 3120, date: "2026-10-30", method: "Cash", note: "" },
-    { id: 2, donor_name: "Sallu Khan ne Diye — Pichli Dhadi Ke", amount: 12600, date: "2026-11-06", method: "Cash", note: "" },
-    { id: 3, donor_name: "Juma", amount: 2970, date: "2026-11-06", method: "Cash", note: "" },
-    { id: 4, donor_name: "Juma", amount: 3180, date: "2026-11-13", method: "Cash", note: "" },
-    { id: 5, donor_name: "Juma", amount: 3680, date: "2026-11-20", method: "Cash", note: "" },
-    { id: 6, donor_name: "Juma", amount: 2750, date: "2026-11-27", method: "Cash", note: "" },
-    { id: 7, donor_name: "Nikah — Maiser Dukandar Ladki", amount: 4000, date: "2026-11-27", method: "Cash", note: "" },
+    { id: 1, donor_name: "Juma Collection", amount: 3120, date: "2026-10-30", method: "Cash", note: "" },
+    { id: 2, donor_name: "Sallu Khan ne Diye", amount: 12600, date: "2026-11-06", method: "Cash", note: "Pichli Dhadi Ke" },
+    { id: 3, donor_name: "Juma Collection", amount: 2970, date: "2026-11-06", method: "Cash", note: "" },
+    { id: 4, donor_name: "Juma Collection", amount: 3180, date: "2026-11-13", method: "Cash", note: "" },
+    { id: 5, donor_name: "Juma Collection", amount: 3680, date: "2026-11-20", method: "Cash", note: "" },
+    { id: 6, donor_name: "Juma Collection", amount: 2750, date: "2026-11-27", method: "Cash", note: "" },
+    { id: 7, donor_name: "Nikah", amount: 4000, date: "2026-11-27", method: "Cash", note: "Maiser Dukandar Ladki" },
     { id: 8, donor_name: "Sally Khan Ne Diye", amount: 144581, date: "2026-11-27", method: "Cash", note: "" },
   ],
   expenses: [
-    { id: 1, title: "Generator Shade", category: "Construction", amount: 6500, date: "2026-11-27", note: "जनरेटर की छत और जीने की रेलिंग" },
-    { id: 2, title: "Notice White Board", category: "Construction", amount: 500, date: "2026-11-27", note: "" },
+    { id: 1, title: "Generator Shade Construction", category: "Construction", amount: 6500, date: "2026-11-27", note: "जनरेटर की छत और जीने की रेलिंग" },
+    { id: 2, title: "Notice White Board Construction", category: "Construction", amount: 500, date: "2026-11-27", note: "" },
   ],
   announcements: [
-    { id: 1, title: "Placeholder — Jumu'ah ki namaz 1:00 PM par hogi", body: "Jumu'ah ki namaz dopahar 1 baje hogi. Sabhi hazraat waqt par tashreef layein.", date: "2026-11-21" },
-    { id: 2, title: "Placeholder — Masjid hisaab ab online hai", body: "Chanda aur kharcha ka poora hisaab ab is website ke Hisaab page par dekh sakte hain.", date: "2026-11-21" },
+    { id: 1, title: "Jumuah Namaz", body: "Aaj Jumuah hai — namaz 1:45 PM par hai. Waqt par aayein.", date: "2026-11-27" },
+    { id: 2, title: "Generator Shade", body: "Generator ke shade aur zeene ki railing ka kaam chal raha hai — ₹6,500 kharcha hua hai.", date: "2026-11-27" },
   ],
 };
 
@@ -106,4 +106,49 @@ export function buildLedger(data: MasjidData): LedgerEntry[] {
     return { ...r, balanceAfter: balance };
   });
   return withBalance.reverse(); // newest first
+}
+
+// ---- Date helpers (public-copy presentation) ----
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"];
+
+export function formatMonthKey(key: string): string {
+  const [y, m] = key.split("-").map(Number);
+  return `${MONTH_NAMES[(m || 1) - 1]} ${y}`;
+}
+
+export function formatShortDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTH_NAMES[(m || 1) - 1].slice(0, 3)} ${String(y).slice(2)}`;
+}
+
+export function formatLongDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTH_NAMES[(m || 1) - 1].slice(0, 3)} ${y}`;
+}
+
+export function latestEntryDate(data: MasjidData): string {
+  const dates = [...data.donations.map((d) => d.date), ...data.expenses.map((e) => e.date)];
+  return dates.sort().pop() || new Date().toISOString().slice(0, 10);
+}
+
+export interface MonthRow { key: string; label: string; donations: number; expenses: number }
+
+// Last `count` months ending at the latest entry month, including zero months
+// (public copy shows Nov + Oct + Sep + Aug 2026, zeros included).
+export function recentMonthTotals(
+  donations: MasjidData["donations"], expenses: MasjidData["expenses"], count = 4,
+): MonthRow[] {
+  const map = new Map(monthTotals(donations, expenses));
+  const latest = [...donations.map((d) => d.date), ...expenses.map((e) => e.date)].sort().pop()
+    || new Date().toISOString().slice(0, 10);
+  const [y0, m0] = latest.slice(0, 7).split("-").map(Number);
+  const out: MonthRow[] = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(Date.UTC(y0, m0 - 1 - i, 1));
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    const v = map.get(key) || { donations: 0, expenses: 0 };
+    out.push({ key, label: formatMonthKey(key), ...v });
+  }
+  return out;
 }

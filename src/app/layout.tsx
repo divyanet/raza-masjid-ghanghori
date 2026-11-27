@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="container">{children}</div>
           </main>
           <footer className="footer">
-            <div className="container">Raza Masjid Ghanghori — {new Date().getFullYear()}</div>
+            <div className="container">Raza Masjid • Village Ghanghori</div>
           </footer>
         </StoreProvider>
       </body>

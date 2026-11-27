@@ -6,7 +6,7 @@ import {
   addDonation, addExpense, deleteDonation, deleteExpense, isLoggedIn,
   updateDonation, updateExpense,
 } from "../../lib/api";
-import { buildLedger, totals, type LedgerEntry } from "../../lib/data";
+import { buildLedger, formatShortDate, type LedgerEntry } from "../../lib/data";
 import { t } from "../../lib/i18n";
 import { exportLedgerImage, exportLedgerPdf, type LedgerExportData } from "../../lib/ledger-export";
 import { useStore } from "../../lib/store";
@@ -37,7 +37,8 @@ function csvCell(v: string | number): string {
 export default function LedgerPage() {
   const { lang, data, refresh } = useStore();
   const [authed, setAuthed] = useState(false);
-  const [month, setMonth] = useState("all");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | Kind>("all");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
@@ -54,15 +55,9 @@ export default function LedgerPage() {
   useEffect(() => {
     if (exported) { URL.revokeObjectURL(exported.url); setExported(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [month, typeFilter, query]);
+  }, [fromDate, toDate, typeFilter, query]);
 
   const entries = useMemo(() => buildLedger(data), [data]);
-  const tot = totals(data);
-
-  const months = useMemo(() => {
-    const set = new Set(entries.map((e) => e.date.slice(0, 7)));
-    return [...set].sort((a, b) => b.localeCompare(a));
-  }, [entries]);
 
   // Traditional ledger order: oldest first, so the running balance grows downward.
   const chronological = useMemo(() => [...entries].reverse(), [entries]);
@@ -70,12 +65,13 @@ export default function LedgerPage() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return chronological.filter((e) => {
-      if (month !== "all" && !e.date.startsWith(month)) return false;
+      if (fromDate && e.date < fromDate) return false;
+      if (toDate && e.date > toDate) return false;
       if (typeFilter !== "all" && e.kind !== typeFilter) return false;
       if (q && !(e.label + " " + e.detail + " " + e.note).toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [chronological, month, typeFilter, query]);
+  }, [chronological, fromDate, toDate, typeFilter, query]);
 
   // Opening balance = balance just before the first shown entry (0 when showing all).
   const openingBalance = useMemo(() => {
@@ -95,7 +91,8 @@ export default function LedgerPage() {
   }
 
   function exportData(): LedgerExportData {
-    const period = month !== "all" ? month
+    const period = fromDate || toDate
+      ? `${fromDate || "…"} — ${toDate || "…"}`
       : filtered.length ? `${filtered[0].date} — ${filtered[filtered.length - 1].date}` : "—";
     return {
       entries: filtered,
@@ -221,17 +218,20 @@ export default function LedgerPage() {
     URL.revokeObjectURL(url);
   }
 
+  function clearFilters() {
+    setFromDate(""); setToDate(""); setQuery(""); setTypeFilter("all");
+  }
+
   return (
     <>
       <h1>{t(lang, "ledger")}</h1>
       <p className="muted">{t(lang, "ledgerTagline")}</p>
-      <p className="muted">{t(lang, "ledgerLegend")}</p>
-      <p className="muted">{t(lang, "placeholderNote")}</p>
 
-      <div className="grid-3">
-        <div className="stat green"><small>{t(lang, "totalChanda")}</small><strong>{inr(tot.totalDonations)}</strong></div>
-        <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong>{inr(tot.totalExpenses)}</strong></div>
-        <div className="stat gold"><small>{t(lang, "balance")}</small><strong>{inr(tot.balance)}</strong></div>
+      <div className="grid-4">
+        <div className="stat"><small>{t(lang, "openingBalance")}</small><strong>{inr(openingBalance)}</strong></div>
+        <div className="stat green"><small>{t(lang, "totalJama")}</small><strong>{inr(fJama)}</strong></div>
+        <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong>{inr(fKharcha)}</strong></div>
+        <div className="stat gold"><small>{t(lang, "closingBalance")}</small><strong>{inr(closingBalance)}</strong></div>
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -298,27 +298,35 @@ export default function LedgerPage() {
       <div className="card">
         <div className="form-row" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
           <div>
-            <label>{t(lang, "month")}</label>
-            <select value={month} onChange={(e) => setMonth(e.target.value)}>
-              <option value="all">{t(lang, "all")}</option>
-              {months.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
+            <label>{t(lang, "from")}</label>
+            <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
           </div>
           <div>
-            <label>{t(lang, "entryType")}</label>
-            <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as "all" | Kind)}>
-              <option value="all">{t(lang, "all")}</option>
-              <option value="donation">{t(lang, "jama")}</option>
-              <option value="expense">{t(lang, "kharcha")}</option>
-            </select>
+            <label>{t(lang, "to")}</label>
+            <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
           </div>
           <div>
             <label>{t(lang, "searchLedger")}</label>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t(lang, "searchLedger")} />
           </div>
         </div>
-        <p className="muted" style={{ marginTop: 12 }}>
-          {filtered.length} entries · {t(lang, "jama")} {inr(fJama)} · {t(lang, "kharcha")} {inr(fKharcha)}
+        <p style={{ marginTop: 12 }}>
+          <button className="btn secondary small" type="button" onClick={clearFilters}>{t(lang, "clear")}</button>
+          <span className="tabs" style={{ display: "inline-flex", margin: "0 0 0 8px" }}>
+            {(["all", "donation", "expense"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={`tab-btn${typeFilter === k ? " active" : ""}`}
+                onClick={() => setTypeFilter(k)}
+              >
+                {k === "all" ? t(lang, "all") : k === "donation" ? t(lang, "jama") : t(lang, "kharcha")}
+              </button>
+            ))}
+          </span>
+        </p>
+        <p className="muted">
+          {t(lang, "entriesWord").replace("{n}", String(filtered.length))}
         </p>
         <p>
           <button className="btn secondary small" type="button" onClick={downloadCSV}>{t(lang, "downloadCSV")}</button>
@@ -401,7 +409,7 @@ export default function LedgerPage() {
               return (
                 <tr key={`${e.kind}-${e.id}`} className={e.kind === "donation" ? "row-jama" : "row-kharcha"}>
                   <td>{i + 1}</td>
-                  <td>{e.date}</td>
+                  <td>{formatShortDate(e.date)}</td>
                   <td><span className={e.kind === "donation" ? "badge badge-jama" : "badge badge-kharcha"}>{e.kind === "donation" ? t(lang, "jama") : t(lang, "kharcha")}</span></td>
                   <td>{e.label}{e.note ? <><br /><small>{e.note}</small></> : null}</td>
                   <td>{e.detail}</td>

@@ -6,7 +6,11 @@ import type { Announcement, Donation, Expense, MasjidData, Settings } from "./ty
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 export const IS_LIVE = API_URL.length > 0;
 
-const LS_DATA = "rm-data-v1";
+// Seed changed 2026-11-28 (labels + Friday announcements copied from the
+// public copy) — v2 key forces every browser to re-seed from the new seed;
+// amounts/dates are unchanged, so no real hisaab is lost. Admin login lives
+// in a separate key (rm-admin-v1) and is NOT affected.
+const LS_DATA = "rm-data-v2";
 const LS_TOKEN = "rm-token";
 const LS_ADMIN = "rm-admin-v1"; // demo mode only: { username, salt, hash }
 

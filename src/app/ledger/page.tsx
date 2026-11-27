@@ -310,10 +310,12 @@ export default function LedgerPage() {
               {months.map((m) => <option key={m} value={m}>{formatMonthKey(m)}</option>)}
             </select>
           </div>
-          <button className="btn secondary small" type="button" onClick={downloadCSV}>{t(lang, "csvBtn")}</button>
-          <button className="btn secondary small" type="button" onClick={saveImage} disabled={busy}>{t(lang, "imageBtn")}</button>
-          <button className="btn secondary small" type="button" onClick={savePdf} disabled={busy}>{t(lang, "pdfBtn")}</button>
-          <button className="btn secondary small" type="button" onClick={() => window.print()}>{t(lang, "printBtn")}</button>
+        </div>
+        <div className="export-row">
+          <button className="btn btn-solid btn-csv" type="button" onClick={downloadCSV}>{t(lang, "csvBtn")}</button>
+          <button className="btn btn-solid btn-img" type="button" onClick={saveImage} disabled={busy}>{t(lang, "imageBtn")}</button>
+          <button className="btn btn-solid btn-pdf" type="button" onClick={savePdf} disabled={busy}>{t(lang, "pdfBtn")}</button>
+          <button className="btn btn-solid btn-print" type="button" onClick={() => window.print()}>{t(lang, "printBtn")}</button>
         </div>
       </div>
 
@@ -337,7 +339,7 @@ export default function LedgerPage() {
         <span>{t(lang, "registerBannerSub")}</span>
       </div>
 
-      <div className="card table-wrap">
+      <div className="card table-wrap ledger-wrap">
         <table className="ledger-table">
           <thead>
             <tr>
@@ -383,12 +385,12 @@ export default function LedgerPage() {
                     {e.kind === "donation" ? (
                       <td className="num"><input type="number" min={1} value={editForm.amount} onChange={(ev) => setEditForm({ ...editForm, amount: ev.target.value })} required /></td>
                     ) : (
-                      <td className="num">—</td>
+                      <td className="num dash">—</td>
                     )}
                     {e.kind === "expense" ? (
                       <td className="num"><input type="number" min={1} value={editForm.amount} onChange={(ev) => setEditForm({ ...editForm, amount: ev.target.value })} required /></td>
                     ) : (
-                      <td className="num">—</td>
+                      <td className="num dash">—</td>
                     )}
                     <td className="num">{inr(e.balanceAfter)}</td>
                     <td className="row-actions">
@@ -399,12 +401,12 @@ export default function LedgerPage() {
                 );
               }
               return (
-                <tr key={`${e.kind}-${e.id}`} className={e.kind === "donation" ? "row-jama" : "row-kharcha"}>
+                <tr key={`${e.kind}-${e.id}`}>
                   <td>{i + 1}</td>
                   <td>{formatShortDate(e.date)}</td>
                   <td><strong>{e.label}</strong>{subline ? <><br /><small>{subline}</small></> : null}</td>
-                  <td className="num amt-jama">{e.kind === "donation" ? `+${fmtNum(e.amount)}` : "—"}</td>
-                  <td className="num amt-kharcha">{e.kind === "expense" ? `−${fmtNum(e.amount)}` : "—"}</td>
+                  <td className={e.kind === "donation" ? "num amt-jama" : "num dash"}>{e.kind === "donation" ? `+${fmtNum(e.amount)}` : "—"}</td>
+                  <td className={e.kind === "expense" ? "num amt-kharcha" : "num dash"}>{e.kind === "expense" ? `−${fmtNum(e.amount)}` : "—"}</td>
                   <td className="num"><strong>{inr(e.balanceAfter)}</strong></td>
                   {authed && (
                     <td className="row-actions">

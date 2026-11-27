@@ -123,12 +123,12 @@ export default function HomePage() {
       </div>
 
       <div className="grid-3" style={{ marginTop: 32 }}>
-        <div className="stat green"><small>{t(lang, "totalJamaChanda")}</small><strong>{inr(tot.totalDonations)}</strong></div>
-        <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong>{inr(tot.totalExpenses)}</strong></div>
-        <div className="stat gold"><small>{t(lang, "balanceShesh")}</small><strong>{inr(tot.balance)}</strong></div>
+        <div className="stat"><small>{t(lang, "totalJamaChanda")}</small><strong className="jama-amt">{inr(tot.totalDonations)}</strong></div>
+        <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong className="kharcha-amt">{inr(tot.totalExpenses)}</strong></div>
+        <div className="stat dark"><small>{t(lang, "balanceShesh")}</small><strong>{inr(tot.balance)}</strong></div>
       </div>
 
-      <p className="muted" style={{ marginTop: 12 }}>{ledgerNote}</p>
+      <p className="note-strip" style={{ marginTop: 12 }}>{ledgerNote}</p>
 
       {isFriday && (
         <>

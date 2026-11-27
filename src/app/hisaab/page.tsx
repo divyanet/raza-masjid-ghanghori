@@ -18,14 +18,14 @@ export default function HisaabPage() {
       <p className="muted">{t(lang, "hisaabTagline")}</p>
 
       <div className="grid-3">
-        <div className="stat green"><small>{t(lang, "totalJamaChanda")}</small><strong>{inr(tot.totalDonations)}</strong></div>
-        <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong>{inr(tot.totalExpenses)}</strong></div>
+        <div className="stat"><small>{t(lang, "totalJamaChanda")}</small><strong className="jama-amt">{inr(tot.totalDonations)}</strong></div>
+        <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong className="kharcha-amt">{inr(tot.totalExpenses)}</strong></div>
         <div className="stat dark"><small>{t(lang, "balanceShesh")}</small><strong>{inr(tot.balance)}</strong></div>
       </div>
 
       <h2>{t(lang, "monthWise")}</h2>
       <div className="card table-wrap">
-        <table>
+        <table className="hisaab-table">
           <thead>
             <tr><th>{t(lang, "month")}</th><th className="num">{t(lang, "jamaCol")}</th><th className="num">{t(lang, "kharchaCol")}</th></tr>
           </thead>
@@ -33,16 +33,16 @@ export default function HisaabPage() {
             {months.map(([m, v]) => (
               <tr key={m}>
                 <td>{formatMonthKey(m)}</td>
-                <td className="num">{v.donations ? inr(v.donations) : "—"}</td>
-                <td className="num">{v.expenses ? inr(v.expenses) : "—"}</td>
+                <td className={v.donations ? "num amt-jama" : "num dash"}>{v.donations ? inr(v.donations) : "—"}</td>
+                <td className={v.expenses ? "num amt-kharcha" : "num dash"}>{v.expenses ? inr(v.expenses) : "—"}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
               <td><strong>{t(lang, "total")}</strong></td>
-              <td className="num"><strong>{inr(tot.totalDonations)}</strong></td>
-              <td className="num"><strong>{inr(tot.totalExpenses)}</strong></td>
+              <td className="num amt-jama"><strong>{inr(tot.totalDonations)}</strong></td>
+              <td className="num amt-kharcha"><strong>{inr(tot.totalExpenses)}</strong></td>
             </tr>
           </tfoot>
         </table>
@@ -50,19 +50,19 @@ export default function HisaabPage() {
 
       <h2>{t(lang, "categoryBreakdown")}</h2>
       <div className="card table-wrap">
-        <table>
+        <table className="hisaab-table">
           <thead>
             <tr><th>{t(lang, "category")}</th><th className="num">{t(lang, "amount")} (₹)</th></tr>
           </thead>
           <tbody>
             {groups.map((g) => (
-              <tr key={g.label}><td>{g.label}</td><td className="num">{inr(g.amount)}</td></tr>
+              <tr key={g.label}><td>{g.label}</td><td className={g.kind === "donation" ? "num amt-jama" : "num amt-kharcha"}>{inr(g.amount)}</td></tr>
             ))}
           </tbody>
         </table>
       </div>
       {groups.filter((g) => g.kind === "donation" && g.amounts.length > 1).map((g) => (
-        <p className="muted" key={g.label}>
+        <p className="note-strip" key={g.label}>
           {g.label} {t(lang, "jama")}: {g.amounts.map((a) => inr(a)).join(" + ")} = {inr(g.amount)}
         </p>
       ))}

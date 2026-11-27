@@ -61,7 +61,7 @@ export default function HisaabPage() {
           </tbody>
         </table>
       </div>
-      {groups.filter((g) => g.amounts.length > 1).map((g) => (
+      {groups.filter((g) => g.kind === "donation" && g.amounts.length > 1).map((g) => (
         <p className="muted" key={g.label}>
           {g.label} {t(lang, "jama")}: {g.amounts.map((a) => inr(a)).join(" + ")} = {inr(g.amount)}
         </p>

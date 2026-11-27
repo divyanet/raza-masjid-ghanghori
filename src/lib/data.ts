@@ -132,7 +132,7 @@ export function latestEntryDate(data: MasjidData): string {
   return dates.sort().pop() || new Date().toISOString().slice(0, 10);
 }
 
-export interface CategoryGroup { label: string; amount: number; amounts: number[] }
+export interface CategoryGroup { label: string; amount: number; amounts: number[]; kind: "donation" | "expense" }
 
 export interface MonthRow { key: string; label: string; donations: number; expenses: number }
 
@@ -147,7 +147,7 @@ export function categoryGroups(data: MasjidData): CategoryGroup[] {
     if (e.kind !== "donation") continue;
     const label = e.note ? `${e.label} — ${e.note}` : e.label;
     let g = index.get(`d:${label}`);
-    if (!g) { g = { label, amount: 0, amounts: [] }; index.set(`d:${label}`, g); groups.push(g); }
+    if (!g) { g = { label, amount: 0, amounts: [], kind: "donation" }; index.set(`d:${label}`, g); groups.push(g); }
     g.amount += e.amount;
     g.amounts.push(e.amount);
   }
@@ -161,7 +161,7 @@ export function categoryGroups(data: MasjidData): CategoryGroup[] {
     expByCat.set(e.detail, cur);
   }
   for (const [cat, v] of expByCat) {
-    groups.push({ label: `${cat} — ${v.titles.join(" + ")}`, amount: v.amount, amounts: v.amounts });
+    groups.push({ label: `${cat} — ${v.titles.join(" + ")}`, amount: v.amount, amounts: v.amounts, kind: "expense" });
   }
   return groups;
 }

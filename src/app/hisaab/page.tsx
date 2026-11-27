@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { categoryBreakdown, monthTotals, totals } from "../../lib/data";
 import { inr } from "../../lib/types";
 import { t } from "../../lib/i18n";
@@ -22,6 +23,10 @@ export default function HisaabPage() {
         <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong>{inr(tot.totalExpenses)}</strong></div>
         <div className="stat gold"><small>{t(lang, "balance")}</small><strong>{inr(tot.balance)}</strong></div>
       </div>
+
+      <p style={{ marginTop: 12 }}>
+        <Link href="/ledger">{t(lang, "viewLedger")} →</Link>
+      </p>
 
       <h2>{t(lang, "categoryBreakdown")}</h2>
       <div className="card">

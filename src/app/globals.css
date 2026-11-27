@@ -75,6 +75,7 @@ table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 th, td { text-align: start; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
 td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
+td input, td select { padding: 6px 8px; font-size: 0.9rem; min-width: 90px; }
 .table-wrap { overflow-x: auto; }
 .bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
 .bar-label { width: 140px; flex: none; font-size: 0.92rem; }

@@ -68,3 +68,42 @@ export function monthTotals(donations: MasjidData["donations"], expenses: Masjid
   }
   return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
 }
+
+// ---- Ledger (bahi-khata): donations + expenses in ONE date-wise list ----
+// Jama (+) = donation, Kharcha (-) = expense. Running balance is computed
+// oldest-first, then the list is returned newest-first for display — the
+// balance shown on a row is the balance AFTER that entry.
+export interface LedgerEntry {
+  kind: "donation" | "expense";
+  id: number;
+  date: string;
+  label: string;
+  detail: string; // donation method (Cash/UPI/Bank) or expense category
+  amount: number; // always positive; kind decides + / -
+  note: string;
+  balanceAfter: number;
+}
+
+export function buildLedger(data: MasjidData): LedgerEntry[] {
+  const rows: Omit<LedgerEntry, "balanceAfter">[] = [
+    ...data.donations.map((d) => ({
+      kind: "donation" as const, id: d.id, date: d.date, label: d.donor_name,
+      detail: d.method, amount: d.amount, note: d.note,
+    })),
+    ...data.expenses.map((e) => ({
+      kind: "expense" as const, id: e.id, date: e.date, label: e.title,
+      detail: e.category, amount: e.amount, note: e.note,
+    })),
+  ];
+  // Oldest first (same date: donations before expenses, then id order).
+  rows.sort((a, b) =>
+    a.date.localeCompare(b.date) ||
+    (a.kind === b.kind ? a.id - b.id : a.kind === "donation" ? -1 : 1)
+  );
+  let balance = 0;
+  const withBalance = rows.map((r) => {
+    balance += r.kind === "donation" ? r.amount : -r.amount;
+    return { ...r, balanceAfter: balance };
+  });
+  return withBalance.reverse(); // newest first
+}

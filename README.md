@@ -9,7 +9,7 @@ Static Pages fallback bhi hai: `CF_STATIC_EXPORT=1 npm run build` se `out/` bant
 
 ## Structure
 
-- `src/app/` — `/` Home, `/hisaab` Hisaab dashboard, `/admin` Admin
+- `src/app/` — `/` Home, `/hisaab` Hisaab dashboard, `/ledger` editable bahi-khata ledger, `/admin` Admin
 - `src/lib/data.ts` — seed data (chanda ₹1,50,000 / kharcha ₹45,000, sab Placeholder)
 - `src/lib/api.ts` — Worker API ya localStorage demo fallback
 - `src/lib/i18n.ts` — English / Hindi / Urdu (Urdu RTL)

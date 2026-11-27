@@ -1,9 +1,10 @@
 import type { MasjidData } from "./types";
 
 // Seed data — EXACTLY the same as seed.sql in the repo root.
-// Donations: 50000 + 35000 + 25000 + 15000 + 15000 + 10000 = 150000
-// Expenses:  20000 + 8500 + 7000 + 6500 + 3000 = 45000
-// Every entry is labelled Placeholder — edit/delete from Admin.
+// Real entries (HRK, 2026-11-28): as entered in the preview Ledger.
+// Donations: 3120 + 12600 + 2970 + 3180 + 3680 + 2750 + 4000 + 144581 = 176881
+// Expenses:  6500 + 500 = 7000
+// Balance: 176881 - 7000 = 169881
 export const SEED_DATA: MasjidData = {
   settings: {
     masjid_name: "Raza Masjid Ghanghori",
@@ -20,19 +21,18 @@ export const SEED_DATA: MasjidData = {
     jumuah: "13:00",
   },
   donations: [
-    { id: 1, donor_name: "Placeholder — Jumu'ah Chanda", amount: 50000, date: "2026-11-07", method: "Cash", note: "Placeholder" },
-    { id: 2, donor_name: "Placeholder — Gaon Chanda", amount: 35000, date: "2026-11-08", method: "Cash", note: "Placeholder" },
-    { id: 3, donor_name: "Placeholder — Donor", amount: 25000, date: "2026-11-10", method: "UPI", note: "Placeholder" },
-    { id: 4, donor_name: "Placeholder — Donor", amount: 15000, date: "2026-11-14", method: "Cash", note: "Placeholder" },
-    { id: 5, donor_name: "Placeholder — Donor", amount: 15000, date: "2026-11-15", method: "Bank", note: "Placeholder" },
-    { id: 6, donor_name: "Placeholder — Donor", amount: 10000, date: "2026-11-20", method: "Cash", note: "Placeholder" },
+    { id: 1, donor_name: "Juma", amount: 3120, date: "2026-10-30", method: "Cash", note: "" },
+    { id: 2, donor_name: "Sallu Khan ne Diye — Pichli Dhadi Ke", amount: 12600, date: "2026-11-06", method: "Cash", note: "" },
+    { id: 3, donor_name: "Juma", amount: 2970, date: "2026-11-06", method: "Cash", note: "" },
+    { id: 4, donor_name: "Juma", amount: 3180, date: "2026-11-13", method: "Cash", note: "" },
+    { id: 5, donor_name: "Juma", amount: 3680, date: "2026-11-20", method: "Cash", note: "" },
+    { id: 6, donor_name: "Juma", amount: 2750, date: "2026-11-27", method: "Cash", note: "" },
+    { id: 7, donor_name: "Nikah — Maiser Dukandar Ladki", amount: 4000, date: "2026-11-27", method: "Cash", note: "" },
+    { id: 8, donor_name: "Sally Khan Ne Diye", amount: 144581, date: "2026-11-27", method: "Cash", note: "" },
   ],
   expenses: [
-    { id: 1, title: "Placeholder — Imam Sahab Tankhwah", category: "Imam Salary", amount: 20000, date: "2026-11-01", note: "Placeholder" },
-    { id: 2, title: "Placeholder — Bijli Bill", category: "Bijli", amount: 8500, date: "2026-11-05", note: "Placeholder" },
-    { id: 3, title: "Placeholder — Marammat / Repair", category: "Construction", amount: 7000, date: "2026-11-12", note: "Placeholder" },
-    { id: 4, title: "Placeholder — Safai aur Maintenance", category: "Safai", amount: 6500, date: "2026-11-15", note: "Placeholder" },
-    { id: 5, title: "Placeholder — Paani aur Misc", category: "Misc", amount: 3000, date: "2026-11-18", note: "Placeholder" },
+    { id: 1, title: "Generator Shade", category: "Construction", amount: 6500, date: "2026-11-27", note: "जनरेटर की छत और जीने की रेलिंग" },
+    { id: 2, title: "Notice White Board", category: "Construction", amount: 500, date: "2026-11-27", note: "" },
   ],
   announcements: [
     { id: 1, title: "Placeholder — Jumu'ah ki namaz 1:00 PM par hogi", body: "Jumu'ah ki namaz dopahar 1 baje hogi. Sabhi hazraat waqt par tashreef layein.", date: "2026-11-21" },

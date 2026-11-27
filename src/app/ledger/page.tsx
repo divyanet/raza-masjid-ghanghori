@@ -46,8 +46,15 @@ export default function LedgerPage() {
   const [form, setForm] = useState<EntryForm>(blankForm("donation"));
   const [editing, setEditing] = useState<{ kind: Kind; id: number } | null>(null);
   const [editForm, setEditForm] = useState<EntryForm>(blankForm("donation"));
+  const [exported, setExported] = useState<{ kind: "image" | "pdf"; url: string; filename: string; blob: Blob; canShare: boolean } | null>(null);
 
   useEffect(() => { setAuthed(isLoggedIn()); }, []);
+
+  // A freshly generated file belongs to the current filter — clear it when the filter changes.
+  useEffect(() => {
+    if (exported) { URL.revokeObjectURL(exported.url); setExported(null); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [month, typeFilter, query]);
 
   const entries = useMemo(() => buildLedger(data), [data]);
   const tot = totals(data);
@@ -109,16 +116,41 @@ export default function LedgerPage() {
     };
   }
 
+  function canShareFile(file: File): boolean {
+    try {
+      return typeof navigator !== "undefined" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+    } catch { return false; }
+  }
+
   async function saveImage() {
     setError(""); setBusy(true);
-    try { await exportLedgerImage(exportData()); }
-    catch (err) { fail(err); } finally { setBusy(false); }
+    try {
+      const blob = await exportLedgerImage(exportData());
+      const file = new File([blob], "masjid-ledger.png", { type: "image/png" });
+      setExported({ kind: "image", url: URL.createObjectURL(blob), filename: "masjid-ledger.png", blob, canShare: canShareFile(file) });
+    } catch (err) { fail(err); } finally { setBusy(false); }
   }
 
   async function savePdf() {
     setError(""); setBusy(true);
-    try { await exportLedgerPdf(exportData()); }
-    catch (err) { fail(err); } finally { setBusy(false); }
+    try {
+      const blob = await exportLedgerPdf(exportData());
+      const file = new File([blob], "masjid-ledger.pdf", { type: "application/pdf" });
+      setExported({ kind: "pdf", url: URL.createObjectURL(blob), filename: "masjid-ledger.pdf", blob, canShare: canShareFile(file) });
+    } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+
+  async function shareExported() {
+    if (!exported) return;
+    try {
+      const file = new File([exported.blob], exported.filename, { type: exported.blob.type });
+      await navigator.share({ files: [file] });
+    } catch { /* user cancelled — ignore */ }
+  }
+
+  function closeExported() {
+    if (exported) URL.revokeObjectURL(exported.url);
+    setExported(null);
   }
 
   async function submitAdd(e: React.FormEvent) {
@@ -295,6 +327,21 @@ export default function LedgerPage() {
           <button className="btn secondary small" type="button" onClick={() => window.print()}>{t(lang, "printLedger")}</button>
         </p>
       </div>
+
+      {exported && (
+        <div className="card">
+          <h3>{exported.kind === "image" ? t(lang, "imageReady") : t(lang, "pdfReady")}</h3>
+          {exported.kind === "image" && (
+            <img src={exported.url} alt="Ledger" style={{ maxWidth: "100%", border: "1px solid var(--line)", borderRadius: 8 }} />
+          )}
+          <p>
+            <a className="btn" href={exported.url} download={exported.filename}>{t(lang, "download")}</a>
+            {exported.canShare && <button className="btn secondary" type="button" onClick={shareExported}>{t(lang, "share")}</button>}
+            <button className="btn secondary" type="button" onClick={closeExported}>{t(lang, "cancel")}</button>
+          </p>
+          {exported.kind === "image" && <p className="muted">{t(lang, "longPressHint")}</p>}
+        </div>
+      )}
 
       <div className="card table-wrap">
         <table>

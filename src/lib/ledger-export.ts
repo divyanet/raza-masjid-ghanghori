@@ -203,20 +203,11 @@ export function drawLedgerCanvas(d: LedgerExportData): HTMLCanvasElement {
   return canvas;
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-export async function exportLedgerImage(d: LedgerExportData): Promise<void> {
+export async function exportLedgerImage(d: LedgerExportData): Promise<Blob> {
   const canvas = drawLedgerCanvas(d);
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));
   if (!blob) throw new Error("Image export failed");
-  downloadBlob(blob, "masjid-ledger.png");
+  return blob;
 }
 
 // ---- Minimal PDF writer (pure — no DOM, unit-testable) ----
@@ -292,7 +283,7 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
-export async function exportLedgerPdf(d: LedgerExportData): Promise<void> {
+export async function exportLedgerPdf(d: LedgerExportData): Promise<Blob> {
   const canvas = drawLedgerCanvas(d);
   const imgW = PAGE_W - MARGIN * 2;
   const sliceHpx = Math.floor((PAGE_H - MARGIN * 2) * (canvas.width / imgW));
@@ -309,5 +300,5 @@ export async function exportLedgerPdf(d: LedgerExportData): Promise<void> {
     const dataUrl = slice.toDataURL("image/jpeg", 0.92);
     pages.push({ bytes: base64ToBytes(dataUrl.split(",")[1]), width: slice.width, height: h });
   }
-  downloadBlob(buildPdfFromJpegs(pages), "masjid-ledger.pdf");
+  return buildPdfFromJpegs(pages);
 }

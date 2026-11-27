@@ -56,15 +56,27 @@ export default function LedgerPage() {
     return [...set].sort((a, b) => b.localeCompare(a));
   }, [entries]);
 
+  // Traditional ledger order: oldest first, so the running balance grows downward.
+  const chronological = useMemo(() => [...entries].reverse(), [entries]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return entries.filter((e) => {
+    return chronological.filter((e) => {
       if (month !== "all" && !e.date.startsWith(month)) return false;
       if (typeFilter !== "all" && e.kind !== typeFilter) return false;
       if (q && !(e.label + " " + e.detail + " " + e.note).toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [entries, month, typeFilter, query]);
+  }, [chronological, month, typeFilter, query]);
+
+  // Opening balance = balance just before the first shown entry (0 when showing all).
+  const openingBalance = useMemo(() => {
+    if (filtered.length === 0) return 0;
+    const first = filtered[0];
+    const idx = chronological.findIndex((e) => e.kind === first.kind && e.id === first.id);
+    return idx > 0 ? chronological[idx - 1].balanceAfter : 0;
+  }, [chronological, filtered]);
+  const closingBalance = filtered.length ? filtered[filtered.length - 1].balanceAfter : openingBalance;
 
   const fJama = filtered.filter((e) => e.kind === "donation").reduce((s, e) => s + e.amount, 0);
   const fKharcha = filtered.filter((e) => e.kind === "expense").reduce((s, e) => s + e.amount, 0);
@@ -146,6 +158,7 @@ export default function LedgerPage() {
     <>
       <h1>{t(lang, "ledger")}</h1>
       <p className="muted">{t(lang, "ledgerTagline")}</p>
+      <p className="muted">{t(lang, "ledgerLegend")}</p>
       <p className="muted">{t(lang, "placeholderNote")}</p>
 
       <div className="grid-3">
@@ -250,7 +263,7 @@ export default function LedgerPage() {
         <table>
           <thead>
             <tr>
-              <th>{t(lang, "date")}</th><th>{t(lang, "entryType")}</th><th>{t(lang, "donor")}</th>
+              <th>{t(lang, "srNo")}</th><th>{t(lang, "date")}</th><th>{t(lang, "entryType")}</th><th>{t(lang, "donor")}</th>
               <th>{t(lang, "method")}</th><th className="num">{t(lang, "jama")}</th>
               <th className="num">{t(lang, "kharcha")}</th><th className="num">{t(lang, "runningBalance")}</th>
               {authed && <th></th>}
@@ -258,13 +271,23 @@ export default function LedgerPage() {
           </thead>
           <tbody>
             {filtered.length === 0 && (
-              <tr><td colSpan={authed ? 8 : 7} className="muted">{t(lang, "noEntries")}</td></tr>
+              <tr><td colSpan={authed ? 9 : 8} className="muted">{t(lang, "noEntries")}</td></tr>
             )}
-            {filtered.map((e) => {
+            {filtered.length > 0 && (
+              <tr>
+                <td>—</td><td>—</td><td>—</td>
+                <td colSpan={2}><strong>{t(lang, "openingBalance")}</strong></td>
+                <td className="num">—</td><td className="num">—</td>
+                <td className="num"><strong>{inr(openingBalance)}</strong></td>
+                {authed && <td></td>}
+              </tr>
+            )}
+            {filtered.map((e, i) => {
               const isEditing = editing?.kind === e.kind && editing?.id === e.id;
               if (isEditing) {
                 return (
                   <tr key={`${e.kind}-${e.id}`}>
+                    <td>—</td>
                     <td><input type="date" value={editForm.date} onChange={(ev) => setEditForm({ ...editForm, date: ev.target.value })} required /></td>
                     <td>{e.kind === "donation" ? t(lang, "jama") : t(lang, "kharcha")}</td>
                     <td><input value={editForm.label} onChange={(ev) => setEditForm({ ...editForm, label: ev.target.value })} required /></td>
@@ -292,13 +315,14 @@ export default function LedgerPage() {
                 );
               }
               return (
-                <tr key={`${e.kind}-${e.id}`}>
+                <tr key={`${e.kind}-${e.id}`} className={e.kind === "donation" ? "row-jama" : "row-kharcha"}>
+                  <td>{i + 1}</td>
                   <td>{e.date}</td>
-                  <td>{e.kind === "donation" ? t(lang, "jama") : t(lang, "kharcha")}</td>
+                  <td><span className={e.kind === "donation" ? "badge badge-jama" : "badge badge-kharcha"}>{e.kind === "donation" ? t(lang, "jama") : t(lang, "kharcha")}</span></td>
                   <td>{e.label}{e.note ? <><br /><small>{e.note}</small></> : null}</td>
                   <td>{e.detail}</td>
-                  <td className="num">{e.kind === "donation" ? inr(e.amount) : "—"}</td>
-                  <td className="num">{e.kind === "expense" ? inr(e.amount) : "—"}</td>
+                  <td className="num amt-jama">{e.kind === "donation" ? `+ ${inr(e.amount)}` : "—"}</td>
+                  <td className="num amt-kharcha">{e.kind === "expense" ? `− ${inr(e.amount)}` : "—"}</td>
                   <td className="num"><strong>{inr(e.balanceAfter)}</strong></td>
                   {authed && (
                     <td className="row-actions">
@@ -310,6 +334,17 @@ export default function LedgerPage() {
               );
             })}
           </tbody>
+          {filtered.length > 0 && (
+            <tfoot>
+              <tr>
+                <td colSpan={5}><strong>{t(lang, "total")} — {t(lang, "closingBalance")}</strong></td>
+                <td className="num amt-jama">+ {inr(fJama)}</td>
+                <td className="num amt-kharcha">− {inr(fKharcha)}</td>
+                <td className="num"><strong>{inr(closingBalance)}</strong></td>
+                {authed && <td></td>}
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
     </>

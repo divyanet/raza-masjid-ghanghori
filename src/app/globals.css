@@ -76,6 +76,16 @@ th, td { text-align: start; padding: 9px 8px; border-bottom: 1px solid var(--lin
 th { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
 td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
 td input, td select { padding: 6px 8px; font-size: 0.9rem; min-width: 90px; }
+tfoot td { font-weight: 700; border-top: 2px solid var(--ink); background: var(--bg-soft); }
+
+/* Ledger — traditional bahi-khata clarity: green = money in, red = money out */
+.badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+.badge-jama { background: #e6f2ec; color: #084d36; }
+.badge-kharcha { background: #fdecea; color: #8f1d17; }
+.row-jama td { background: #f2f8f4; }
+.row-kharcha td { background: #fdf3f2; }
+.amt-jama { color: #0b6b4a; font-weight: 700; }
+.amt-kharcha { color: #b3261e; font-weight: 700; }
 .table-wrap { overflow-x: auto; }
 .bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
 .bar-label { width: 140px; flex: none; font-size: 0.92rem; }

@@ -44,6 +44,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     printLedger: "Print", downloadCSV: "Download CSV",
     loginToEdit: "Login as Admin to add, edit or delete ledger entries.",
     viewLedger: "View Ledger",
+    ledgerLegend: "Green = money came in (Jama), Red = money went out (Kharcha).",
+    openingBalance: "Opening Balance", closingBalance: "Closing Balance",
+    total: "Total", srNo: "No.",
   },
   hi: {
     home: "होम", hisaab: "हिसाब", admin: "एडमिन",
@@ -82,6 +85,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     printLedger: "प्रिंट करें", downloadCSV: "CSV डाउनलोड करें",
     loginToEdit: "बही-खाता जोड़ने, बदलने या हटाने के लिए एडमिन लॉगिन करें।",
     viewLedger: "बही-खाता देखें",
+    ledgerLegend: "हरा = पैसा आया (जमा), लाल = पैसा गया (खर्चा)।",
+    openingBalance: "शुरुआती बाकी", closingBalance: "आखिरी बाकी",
+    total: "कुल", srNo: "क्र.",
   },
   ur: {
     home: "ہوم", hisaab: "حساب", admin: "ایڈمن",
@@ -120,6 +126,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     printLedger: "پرنٹ کریں", downloadCSV: "CSV ڈاؤن لوڈ کریں",
     loginToEdit: "کھاتے میں شامل کرنے، بدلنے یا حذف کرنے کے لیے ایڈمن لاگ ان کریں۔",
     viewLedger: "کھاتہ دیکھیں",
+    ledgerLegend: "سبز = پیسہ آیا (جمع)، سرخ = پیسہ گیا (خرچ)۔",
+    openingBalance: "ابتدائی بقایا", closingBalance: "آخری بقایا",
+    total: "کل", srNo: "نمبر",
   },
 };
 

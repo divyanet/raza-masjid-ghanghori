@@ -8,6 +8,7 @@ import {
 } from "../../lib/api";
 import { buildLedger, totals, type LedgerEntry } from "../../lib/data";
 import { t } from "../../lib/i18n";
+import { exportLedgerImage, exportLedgerPdf, type LedgerExportData } from "../../lib/ledger-export";
 import { useStore } from "../../lib/store";
 import { EXPENSE_CATEGORIES, inr } from "../../lib/types";
 
@@ -84,6 +85,40 @@ export default function LedgerPage() {
   function fail(e: unknown) {
     setError(e instanceof Error ? e.message : "Error");
     setOk("");
+  }
+
+  function exportData(): LedgerExportData {
+    const period = month !== "all" ? month
+      : filtered.length ? `${filtered[0].date} — ${filtered[filtered.length - 1].date}` : "—";
+    return {
+      entries: filtered,
+      openingBalance,
+      totalJama: fJama,
+      totalKharcha: fKharcha,
+      closingBalance,
+      masjidName: data.settings.masjid_name,
+      village: data.settings.village,
+      period,
+      labels: {
+        ledger: t(lang, "ledger"), jama: t(lang, "jama"), kharcha: t(lang, "kharcha"),
+        openingBalance: t(lang, "openingBalance"), closingBalance: t(lang, "closingBalance"),
+        total: t(lang, "total"), srNo: t(lang, "srNo"), date: t(lang, "date"),
+        entryType: t(lang, "entryType"), donor: t(lang, "donor"), method: t(lang, "method"),
+        runningBalance: t(lang, "runningBalance"),
+      },
+    };
+  }
+
+  async function saveImage() {
+    setError(""); setBusy(true);
+    try { await exportLedgerImage(exportData()); }
+    catch (err) { fail(err); } finally { setBusy(false); }
+  }
+
+  async function savePdf() {
+    setError(""); setBusy(true);
+    try { await exportLedgerPdf(exportData()); }
+    catch (err) { fail(err); } finally { setBusy(false); }
   }
 
   async function submitAdd(e: React.FormEvent) {
@@ -255,6 +290,8 @@ export default function LedgerPage() {
         </p>
         <p>
           <button className="btn secondary small" type="button" onClick={downloadCSV}>{t(lang, "downloadCSV")}</button>
+          <button className="btn secondary small" type="button" onClick={saveImage} disabled={busy}>{t(lang, "saveImage")}</button>
+          <button className="btn secondary small" type="button" onClick={savePdf} disabled={busy}>{t(lang, "downloadPDF")}</button>
           <button className="btn secondary small" type="button" onClick={() => window.print()}>{t(lang, "printLedger")}</button>
         </p>
       </div>

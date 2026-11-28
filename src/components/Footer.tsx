@@ -18,7 +18,6 @@ export default function Footer() {
           <Link href="/">{t(lang, "home")}</Link>
           <Link href="/hisaab">{t(lang, "hisaab")}</Link>
           <Link href="/ledger">{t(lang, "ledgerNav")}</Link>
-          <Link href="/admin">{t(lang, "admin")}</Link>
         </nav>
       </div>
     </footer>

@@ -45,7 +45,6 @@ export default function Header() {
           <Link href="/" className={active("/")}>{t(lang, "home")}</Link>
           <Link href="/hisaab" className={active("/hisaab")}>{t(lang, "hisaab")}</Link>
           <Link href="/ledger" className={active("/ledger")}>{t(lang, "ledgerNav")}</Link>
-          <Link href="/admin" className={active("/admin")}>{t(lang, "admin")}</Link>
         </nav>
         <div className="lang-switch" role="group" aria-label="Language">
           {LANGS.map((l) => (

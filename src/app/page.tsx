@@ -103,15 +103,23 @@ export default function HomePage() {
 
       <section className="home-section">
         <p className="eyebrow">{t(lang, "hisaabEyebrow")}</p>
-        <div className="totals-band">
-          <div className="totals-grid">
-            <div className="totals-item totals-jama"><small>{t(lang, "totalJamaChanda")}</small><strong>{inr(tot.totalDonations)}</strong></div>
-            <div className="totals-item totals-kharcha"><small>{t(lang, "totalKharcha")}</small><strong>{inr(tot.totalExpenses)}</strong></div>
-            <div className="totals-item totals-balance"><small>{t(lang, "balanceShesh")}</small><strong>{inr(tot.balance)}</strong></div>
-          </div>
-          <div className="totals-link"><Link href="/hisaab">{t(lang, "viewHisaab")} →</Link></div>
+        <div className="grid-3">
+          <div className="stat"><small>{t(lang, "totalJamaChanda")}</small><strong className="jama-amt">{inr(tot.totalDonations)}</strong></div>
+          <div className="stat"><small>{t(lang, "totalKharcha")}</small><strong className="kharcha-amt">{inr(tot.totalExpenses)}</strong></div>
+          <div className="stat"><small>{t(lang, "balanceShesh")}</small><strong>{inr(tot.balance)}</strong></div>
         </div>
+        <p style={{ marginTop: 16 }}><Link href="/hisaab">{t(lang, "viewHisaab")} →</Link></p>
         <p className="note-strip" style={{ marginTop: 12 }}>{ledgerNote}</p>
+      </section>
+
+      <section className="home-section">
+        <h2>{t(lang, "whyTitle")}</h2>
+        <div className="feature-grid">
+          <div className="feature-card"><h3>{t(lang, "why1Title")}</h3><p>{t(lang, "why1Text")}</p></div>
+          <div className="feature-card"><h3>{t(lang, "why2Title")}</h3><p>{t(lang, "why2Text")}</p></div>
+          <div className="feature-card"><h3>{t(lang, "why3Title")}</h3><p>{t(lang, "why3Text")}</p></div>
+          <div className="feature-card"><h3>{t(lang, "why4Title")}</h3><p>{t(lang, "why4Text")}</p></div>
+        </div>
       </section>
 
       <section className="home-section">

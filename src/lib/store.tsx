@@ -31,7 +31,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem("rm-lang") as Lang | null;
-      if (saved === "en" || saved === "hi" || saved === "ur") setLangState(saved);
+      if (saved === "en" || saved === "hi") setLangState(saved);
     } catch { /* ignore */ }
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -39,7 +39,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ur" ? "rtl" : "ltr";
+    document.documentElement.dir = "ltr";
     try { localStorage.setItem("rm-lang", lang); } catch { /* ignore */ }
   }, [lang]);
 

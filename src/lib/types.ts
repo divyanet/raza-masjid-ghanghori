@@ -44,7 +44,7 @@ export interface MasjidData {
   announcements: Announcement[];
 }
 
-export type Lang = "en" | "hi" | "ur";
+export type Lang = "en" | "hi";
 
 export const EXPENSE_CATEGORIES = [
   "Imam Salary",

@@ -73,7 +73,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className="hero-art">
-          <img src="/hero-mosque.jpg" alt="Raza Masjid Ghanghori — raat me safed masjid, hara gumbad, lambi minaar, chaand aur gaon ke khet" className="hero-art-img" />
+          <img src="/hero-mosque.jpg" alt="Noori Masjid Ghanghori — raat me safed masjid, hara gumbad, lambi minaar, chaand aur gaon ke khet" className="hero-art-img" />
           <div className="hero-chip">
             <StarMark />
             {t(lang, "nextPrayer")}: {t(lang, next.key)} — {countdown(next.secs)}

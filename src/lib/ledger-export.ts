@@ -2,7 +2,7 @@ import type { LedgerEntry } from "./data";
 import { inr } from "./types";
 
 // Ledger export: draws the register onto a canvas (exact on-screen look,
-// any language, green Jama / red Kharcha), then downloads it as PNG,
+// any language, green Chanda / red Kharcha), then downloads it as PNG,
 // or embeds JPEG slices of it into a minimal hand-built PDF (A4 pages).
 
 export interface LedgerLabels {

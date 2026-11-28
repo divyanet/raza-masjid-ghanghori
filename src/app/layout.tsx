@@ -5,8 +5,8 @@ import { StoreProvider } from "../lib/store";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Raza Masjid Ghanghori",
-  description: "Raza Masjid Ghanghori — village mosque. Namaz timings, announcements, and open chanda / kharcha hisaab for everyone.",
+  title: "Noori Masjid Ghanghori",
+  description: "Noori Masjid Ghanghori — village mosque. Namaz timings, announcements, and open chanda / kharcha hisaab for everyone.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

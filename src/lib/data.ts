@@ -7,10 +7,10 @@ import type { MasjidData } from "./types";
 // Balance: 176881 - 7000 = 169881
 export const SEED_DATA: MasjidData = {
   settings: {
-    masjid_name: "Raza Masjid Ghanghori",
+    masjid_name: "Noori Masjid Ghanghori",
     village: "Ghanghori",
     about:
-      "Raza Masjid Ghanghori gaon ki masjid hai. Yahan paanch waqt ki namaz, Jumu'ah aur bachon ki taleem hoti hai. Chanda aur kharcha ka poora hisaab is website par sabke liye khula hai.",
+      "Noori Masjid Ghanghori gaon ki masjid hai. Yahan paanch waqt ki namaz, Jumu'ah aur bachon ki taleem hoti hai. Chanda aur kharcha ka poora hisaab is website par sabke liye khula hai.",
     phone: "",
     address: "Village Ghanghori",
     fajr: "05:30",
@@ -70,7 +70,7 @@ export function monthTotals(donations: MasjidData["donations"], expenses: Masjid
 }
 
 // ---- Ledger (bahi-khata): donations + expenses in ONE date-wise list ----
-// Jama (+) = donation, Kharcha (-) = expense. Running balance is computed
+// Chanda (+) = donation, Kharcha (-) = expense. Running balance is computed
 // oldest-first, then the list is returned newest-first for display — the
 // balance shown on a row is the balance AFTER that entry.
 export interface LedgerEntry {

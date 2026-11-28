@@ -215,9 +215,9 @@ export default function LedgerPage() {
   }
 
   function downloadCSV() {
-    const header = ["Date", "Type", "Name / Title", "Method / Category", "Jama", "Kharcha", "Balance", "Note"];
+    const header = ["Date", "Type", "Name / Title", "Method / Category", "Chanda", "Kharcha", "Balance", "Note"];
     const lines = filtered.map((e) => [
-      e.date, e.kind === "donation" ? "Jama" : "Kharcha", e.label, e.detail,
+      e.date, e.kind === "donation" ? "Chanda" : "Kharcha", e.label, e.detail,
       e.kind === "donation" ? e.amount : "", e.kind === "expense" ? e.amount : "",
       e.balanceAfter, e.note,
     ].map(csvCell).join(","));

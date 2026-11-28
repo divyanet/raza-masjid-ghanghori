@@ -12,7 +12,7 @@ export default function Footer() {
       <div className="container footer-inner">
         <StarMark className="footer-star" />
         <p className="footer-bismillah" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-        <p className="footer-name">Raza Masjid • Village Ghanghori</p>
+        <p className="footer-name">Noori Masjid • Village Ghanghori</p>
         <p className="footer-note">{t(lang, "footerNote")}</p>
         <nav className="footer-nav" aria-label="Footer">
           <Link href="/">{t(lang, "home")}</Link>

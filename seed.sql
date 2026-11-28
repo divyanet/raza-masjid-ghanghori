@@ -1,11 +1,11 @@
--- Raza Masjid Ghanghori — REAL seed data (HRK, 2026-11-28)
+-- Noori Masjid Ghanghori — REAL seed data (HRK, 2026-11-28)
 -- As entered in the preview Ledger. Admin se edit/delete kar sakte hain.
 -- Donations total = EXACTLY 176881, Expenses total = EXACTLY 7000, Balance = 169881
 -- Run: wrangler d1 execute raza-masjid-db --file=./seed.sql
 
 INSERT OR REPLACE INTO settings (id, masjid_name, village, about, phone, address, fajr, zohar, asr, maghrib, isha, jumuah)
-VALUES (1, 'Raza Masjid Ghanghori', 'Ghanghori',
-  'Raza Masjid Ghanghori gaon ki masjid hai. Yahan paanch waqt ki namaz, Jumu''ah aur bachon ki taleem hoti hai. Chanda aur kharcha ka poora hisaab is website par sabke liye khula hai.',
+VALUES (1, 'Noori Masjid Ghanghori', 'Ghanghori',
+  'Noori Masjid Ghanghori gaon ki masjid hai. Yahan paanch waqt ki namaz, Jumu''ah aur bachon ki taleem hoti hai. Chanda aur kharcha ka poora hisaab is website par sabke liye khula hai.',
   '', 'Village Ghanghori',
   '05:30', '13:30', '16:45', '18:10', '19:45', '13:45');
 

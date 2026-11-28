@@ -37,7 +37,7 @@ export default function Header() {
         <Link href="/" className="brand">
           <StarMark className="brand-star" />
           <span className="brand-text">
-            <strong>Raza Masjid</strong>
+            <strong>Noori Masjid</strong>
             <small>Village Ghanghori</small>
           </span>
         </Link>

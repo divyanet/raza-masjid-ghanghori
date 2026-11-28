@@ -12,7 +12,15 @@ export const IS_LIVE = API_URL.length > 0;
 // in a separate key (rm-admin-v1) and is NOT affected.
 const LS_DATA = "rm-data-v2";
 const LS_TOKEN = "rm-token";
-const LS_ADMIN = "rm-admin-v1"; // demo mode only: { username, salt, hash }
+// One fixed admin for the whole site (HRK order 2026-11-29): the same
+// username + password work on every device — no per-device setup form.
+// Password is stored as a salted SHA-256 hash, never in plaintext.
+const DEFAULT_ADMIN = {
+  username: "admin",
+  salt: "noori-masjid-admin",
+  hash: "971723b4677a9e8bb9bf2bbf8cbc79c26158ed46e08277f3e2ff63ee14814d3e", // sha256("noori-masjid-admin:raza786")
+};
+const LS_ADMIN = "rm-admin-v1"; // demo mode only: { username, salt, hash } (legacy per-device setup, no longer used)
 
 function lsRead(): MasjidData {
   try {
@@ -63,7 +71,8 @@ export async function loadData(): Promise<MasjidData> {
 
 export async function adminStatus(): Promise<{ setup_needed: boolean }> {
   if (!IS_LIVE) {
-    return { setup_needed: !localStorage.getItem(LS_ADMIN) };
+    // One fixed admin — setup is never needed, the login page always shows.
+    return { setup_needed: false };
   }
   return apiFetch("/api/admin/status");
 }
@@ -85,11 +94,11 @@ export async function adminSetup(username: string, password: string): Promise<vo
 
 export async function adminLogin(username: string, password: string): Promise<void> {
   if (!IS_LIVE) {
-    const raw = localStorage.getItem(LS_ADMIN);
-    if (!raw) throw new Error("No admin set up yet");
-    const admin = JSON.parse(raw) as { username: string; salt: string; hash: string };
-    const hash = await sha256Hex(`${admin.salt}:${password}`);
-    if (admin.username !== username || hash !== admin.hash) throw new Error("Wrong username or password");
+    // One fixed admin for every device.
+    const hash = await sha256Hex(`${DEFAULT_ADMIN.salt}:${password}`);
+    if (username !== DEFAULT_ADMIN.username || hash !== DEFAULT_ADMIN.hash) {
+      throw new Error("Wrong username or password");
+    }
     localStorage.setItem(LS_TOKEN, `demo-${randomHex(16)}`);
     return;
   }

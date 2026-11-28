@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  addAnnouncement, addDonation, addExpense, adminLogin, adminSetup, adminStatus,
+  addAnnouncement, addDonation, addExpense, adminLogin,
   deleteAnnouncement, deleteDonation, deleteExpense, isLoggedIn, logout,
   saveSettings, updateAnnouncement, updateDonation, updateExpense,
 } from "../../lib/api";
@@ -15,7 +15,6 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export default function AdminPage() {
   const { lang, data, refresh } = useStore();
-  const [setupNeeded, setSetupNeeded] = useState<boolean | null>(null);
   const [authed, setAuthed] = useState(false);
   const [tab, setTab] = useState<"dashboard" | "settings">("dashboard");
   const [error, setError] = useState("");
@@ -24,7 +23,6 @@ export default function AdminPage() {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
 
   const [dForm, setDForm] = useState({ id: 0, donor_name: "", amount: "", date: today(), method: "Cash", note: "" });
   const [eForm, setEForm] = useState({ id: 0, title: "", category: "Misc", amount: "", date: today(), note: "" });
@@ -32,7 +30,6 @@ export default function AdminPage() {
   const [sForm, setSForm] = useState<Settings>(data.settings);
 
   useEffect(() => {
-    adminStatus().then((r) => setSetupNeeded(r.setup_needed)).catch(() => setSetupNeeded(true));
     setAuthed(isLoggedIn());
   }, []);
 
@@ -41,18 +38,6 @@ export default function AdminPage() {
   function fail(e: unknown) {
     setError(e instanceof Error ? e.message : "Error");
     setOk("");
-  }
-
-  async function handleSetup(e: React.FormEvent) {
-    e.preventDefault();
-    setError(""); setOk("");
-    if (password.length < 8) { setError(t(lang, "passwordShort")); return; }
-    if (password !== confirm) { setError(t(lang, "passwordMismatch")); return; }
-    setBusy(true);
-    try {
-      await adminSetup(username.trim(), password);
-      setAuthed(true); setSetupNeeded(false); setOk(t(lang, "entrySaved"));
-    } catch (err) { fail(err); } finally { setBusy(false); }
   }
 
   async function handleLogin(e: React.FormEvent) {
@@ -116,26 +101,17 @@ export default function AdminPage() {
     } catch (err) { fail(err); } finally { setBusy(false); }
   }
 
-  if (setupNeeded === null) return <p className="muted">Loading…</p>;
-
   if (!authed) {
     return (
       <>
-        <h1>{setupNeeded ? t(lang, "setupTitle") : t(lang, "adminLogin")}</h1>
-        {setupNeeded && <p className="muted">{t(lang, "setupText")}</p>}
+        <h1>{t(lang, "adminLogin")}</h1>
         {error && <p className="error">{error}</p>}
-        <form onSubmit={setupNeeded ? handleSetup : handleLogin} className="card" style={{ maxWidth: 480 }}>
+        <form onSubmit={handleLogin} className="card" style={{ maxWidth: 480 }}>
           <label>{t(lang, "username")}</label>
           <input value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} autoComplete="username" />
           <label>{t(lang, "password")}</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={setupNeeded ? "new-password" : "current-password"} />
-          {setupNeeded && (
-            <>
-              <label>{t(lang, "confirmPassword")}</label>
-              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} autoComplete="new-password" />
-            </>
-          )}
-          <button className="btn" type="submit" disabled={busy}>{setupNeeded ? t(lang, "setPassword") : t(lang, "login")}</button>
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="current-password" />
+          <button className="btn" type="submit" disabled={busy}>{t(lang, "login")}</button>
         </form>
       </>
     );

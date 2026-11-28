@@ -234,6 +234,7 @@ export default function LedgerPage() {
 
   return (
     <>
+      <p className="eyebrow">{t(lang, "ledgerEyebrow")}</p>
       <h2>{t(lang, "ledger")}</h2>
       <p className="muted">{sub}</p>
 

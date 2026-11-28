@@ -14,6 +14,7 @@ export default function HisaabPage() {
 
   return (
     <>
+      <p className="eyebrow">{t(lang, "hisaabEyebrow")}</p>
       <h1>{t(lang, "hisaabTitle")}</h1>
       <p className="muted">{t(lang, "hisaabTagline")}</p>
 

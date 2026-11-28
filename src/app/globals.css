@@ -218,6 +218,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); out
 .btn-pdf { background: #8a2d20; }
 .btn-print { background: #7a6428; }
 .ledger-unit { border: 2px solid var(--green-dark); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+.ledger-cards { display: none; }
 .ledger-wrap { border: none; border-radius: 0; margin: 0; box-shadow: none; }
 .ledger-table th:first-child, .ledger-table td:first-child { width: 52px; }
 
@@ -263,4 +264,26 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); out
   .lang-btn { padding: 7px 12px; font-size: 0.85rem; }
   .nav { order: 3; flex-basis: 100%; justify-content: space-between; gap: 6px; }
   .nav-link { flex: 1; text-align: center; padding: 8px 6px; font-size: 0.92rem; }
+  /* Ledger on mobile — cards instead of the 6-column table */
+  .ledger-unit { display: none; }
+  .ledger-cards { display: block; margin-bottom: 16px; }
+  .ledger-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+  .ledger-card-head { background: var(--green-dark); color: #fff; text-align: center; border-color: var(--green-dark); }
+  .ledger-card-head strong { display: block; font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; }
+  .ledger-card-head span { font-size: 0.85rem; opacity: 0.9; }
+  .ledger-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .ledger-card-top strong { font-size: 1rem; }
+  .ledger-card-sub { color: var(--muted); font-size: 0.88rem; margin: 4px 0 10px; }
+  .ledger-card-amounts { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .ledger-card-amounts .amt-jama, .ledger-card-amounts .amt-kharcha { font-size: 1.15rem; }
+  .ledger-card-balance { font-size: 0.92rem; color: var(--muted); }
+  .ledger-card-balance strong { color: var(--ink); }
+  .ledger-card-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .ledger-summary { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; background: var(--bg-soft); }
+  .ledger-summary span { font-weight: 700; }
+  .ledger-closing { background: var(--green-dark); color: #fff; border-color: var(--green-dark); }
+  .ledger-closing span { color: #fff; }
+  /* Filters stack full-width so the type select is not cut off */
+  .filter-row > div { flex-basis: 100%; }
+  .register-banner strong { font-size: 1.1rem; }
 }

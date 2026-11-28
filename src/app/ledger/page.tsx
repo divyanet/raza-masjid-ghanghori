@@ -438,6 +438,98 @@ export default function LedgerPage() {
         </table>
         </div>
       </div>
+
+      {/* Mobile card view — same entries, no horizontal scroll */}
+      <div className="ledger-cards">
+        <div className="ledger-card ledger-card-head">
+          <strong>{data.settings.masjid_name.replace(" Ghanghori", "")} — Village {data.settings.village}</strong>
+          <span>{t(lang, "registerBannerSub")}</span>
+        </div>
+        {filtered.length === 0 && (
+          <div className="ledger-card"><p className="muted" style={{ margin: 0 }}>{t(lang, "noEntries")}</p></div>
+        )}
+        {filtered.length > 0 && (
+          <div className="ledger-card ledger-summary">
+            <span>{t(lang, "openingBalance")}</span>
+            <strong>{inr(openingBalance)}</strong>
+          </div>
+        )}
+        {filtered.map((e, i) => {
+          const isEditing = editing?.kind === e.kind && editing?.id === e.id;
+          const subline = subLine(e);
+          if (isEditing) {
+            return (
+              <div className="ledger-card" key={`${e.kind}-${e.id}`}>
+                <div className="form-row" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                  <div>
+                    <label>{t(lang, "date")}</label>
+                    <input type="date" value={editForm.date} onChange={(ev) => setEditForm({ ...editForm, date: ev.target.value })} required />
+                  </div>
+                  <div>
+                    <label>{t(lang, "amount")} (₹)</label>
+                    <input type="number" min={1} value={editForm.amount} onChange={(ev) => setEditForm({ ...editForm, amount: ev.target.value })} required />
+                  </div>
+                </div>
+                <label>{editForm.kind === "donation" ? t(lang, "donorName") : t(lang, "title")}</label>
+                <input value={editForm.label} onChange={(ev) => setEditForm({ ...editForm, label: ev.target.value })} required />
+                <label>{editForm.kind === "donation" ? t(lang, "method") : t(lang, "category")}</label>
+                {editForm.kind === "donation" ? (
+                  <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })}>
+                    <option>Cash</option><option>UPI</option><option>Bank</option>
+                  </select>
+                ) : (
+                  <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })}>
+                    {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                )}
+                <div style={{ marginTop: 12 }}>
+                  <button className="btn small" type="button" onClick={() => submitEdit()} disabled={busy}>{t(lang, "save")}</button>
+                  <button className="btn secondary small" type="button" onClick={() => setEditing(null)}>{t(lang, "cancel")}</button>
+                </div>
+              </div>
+            );
+          }
+          return (
+            <div className="ledger-card" key={`${e.kind}-${e.id}`}>
+              <div className="ledger-card-top">
+                <strong>{i + 1}. {e.label}</strong>
+                <span className="muted">{formatShortDate(e.date)}</span>
+              </div>
+              {subline ? <p className="ledger-card-sub">{subline}</p> : null}
+              <div className="ledger-card-amounts">
+                {e.kind === "donation" ? (
+                  <span className="amt-jama">+{fmtNum(e.amount)}</span>
+                ) : (
+                  <span className="amt-kharcha">−{fmtNum(e.amount)}</span>
+                )}
+                <span className="ledger-card-balance">{t(lang, "sheshCol")}: <strong>{inr(e.balanceAfter)}</strong></span>
+              </div>
+              {authed && (
+                <div className="ledger-card-actions">
+                  <button className="btn secondary small" type="button" onClick={() => startEdit(e)}>{t(lang, "edit")}</button>
+                  <button className="btn danger small" type="button" onClick={() => del(e.kind, e.id)}>{t(lang, "delete")}</button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {filtered.length > 0 && (
+          <>
+            <div className="ledger-card ledger-summary">
+              <span>{t(lang, "total")}</span>
+              <strong>
+                <span className="amt-jama">+{fmtNum(fJama)}</span>
+                {" / "}
+                <span className="amt-kharcha">−{fmtNum(fKharcha)}</span>
+              </strong>
+            </div>
+            <div className="ledger-card ledger-summary ledger-closing">
+              <span>{t(lang, "closingBalance")}</span>
+              <strong>{inr(closingBalance)}</strong>
+            </div>
+          </>
+        )}
+      </div>
     </>
   );
 }

@@ -234,15 +234,15 @@ export default function LedgerPage() {
 
   return (
     <>
-      <p className="eyebrow">{t(lang, "ledgerEyebrow")}</p>
-      <h2>{t(lang, "ledger")}</h2>
-      <p className="muted">{sub}</p>
+      <p className="eyebrow no-print">{t(lang, "ledgerEyebrow")}</p>
+      <h2 className="no-print">{t(lang, "ledger")}</h2>
+      <p className="muted no-print">{sub}</p>
 
-      {error && <p className="error">{error}</p>}
-      {ok && <p className="success">{ok}</p>}
+      {error && <p className="error no-print">{error}</p>}
+      {ok && <p className="success no-print">{ok}</p>}
 
       {authed && (
-        <div className="card">
+        <div className="card no-print">
           <h3>{t(lang, "addEntry")}</h3>
           <form onSubmit={submitAdd}>
             <div className="form-row">
@@ -293,7 +293,7 @@ export default function LedgerPage() {
         </div>
       )}
 
-      <div style={{ marginBottom: 16 }}>
+      <div className="no-print" style={{ marginBottom: 16 }}>
         <div className="filter-row">
           <div>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t(lang, "searchLedger")} aria-label={t(lang, "searchLedger")} />
@@ -321,7 +321,7 @@ export default function LedgerPage() {
       </div>
 
       {exported && (
-        <div className="card">
+        <div className="card no-print">
           <h3>{exported.kind === "image" ? t(lang, "imageReady") : t(lang, "pdfReady")}</h3>
           {exported.kind === "image" && (
             <img src={exported.url} alt="Ledger" style={{ maxWidth: "100%", border: "1px solid var(--line)", borderRadius: 8 }} />

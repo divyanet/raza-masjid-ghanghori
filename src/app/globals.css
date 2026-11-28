@@ -287,3 +287,23 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); out
   .filter-row > div { flex-basis: 100%; }
   .register-banner strong { font-size: 1.1rem; }
 }
+
+/* Print — only the ledger register prints, never the full page.
+   The table always prints (even from mobile, where cards show on screen),
+   and dark backgrounds are flattened so white text stays readable. */
+@media print {
+  .topbar, .header, .footer-dark, .no-print, .ledger-cards { display: none !important; }
+  .ledger-unit { display: block !important; }
+  body { background: #fff !important; }
+  main { padding: 0 !important; }
+  .container { max-width: none !important; padding: 0 !important; }
+  .ledger-unit { border: 1px solid #000 !important; }
+  .ledger-table thead th, .ledger-table td, .ledger-table tfoot td,
+  .register-banner, .opening-row td, .total-row td, .closing-row td {
+    background: #fff !important; color: #000 !important;
+  }
+  .register-banner strong, .register-banner span { color: #000 !important; }
+  .ledger-table thead th { background: #f0f0f0 !important; }
+  .amt-jama { color: #137a3e !important; }
+  .amt-kharcha { color: #b42318 !important; }
+}

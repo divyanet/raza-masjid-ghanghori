@@ -18,7 +18,7 @@ const LS_TOKEN = "rm-token";
 const DEFAULT_ADMIN = {
   username: "admin",
   salt: "noori-masjid-admin",
-  hash: "971723b4677a9e8bb9bf2bbf8cbc79c26158ed46e08277f3e2ff63ee14814d3e", // sha256("noori-masjid-admin:raza786")
+  hash: "beda3853533bb28a1371c143d13bdea8e5add7d83616e9518d2c72c5b4a52cc1", // sha256("noori-masjid-admin:Kingkhan786")
 };
 const LS_ADMIN = "rm-admin-v1"; // demo mode only: { username, salt, hash } (legacy per-device setup, no longer used)
 

@@ -1,28 +1,32 @@
 /* Noori Masjid Ghanghori — redesign (29 Nov 2026)
-   Style model: invisiblecharactercopy.com — minimal white, Inter, one
-   accent used only for interactive / selected elements, thin borders,
-   soft grey cards, tool-first layout. Masjid green is the accent here
-   (blue on the model); no serif, no gold, no dark bands, no arch. */
+   Style model: getimgurl.com — Plus Jakarta Sans, red brand #e5322d,
+   navy ink #16222e, soft blue-grey #f6f8fb, thin #e6ebf2 borders,
+   tool-first layout: centred hero, trust badges, What-is, 6 Why cards,
+   3 How-to steps, FAQ, navy CTA + footer. Green kept ONLY for
+   money-in (Chanda) amounts; red is the brand AND money-out. */
 
 :root {
-  --brand: #0b6b4a;
-  --brand-dark: #084d35;
-  --brand-darker: #063a29;
-  --brand-soft: #eaf3ed;
-  --brand-softer: #f4faf6;
-  --ink: #3a3a3a;
-  --body: #3a3a3a;
-  --muted: #6b7280;
-  --faint: #9aa0a6;
-  --soft: #f7f7f8;
-  --line: #e9e9ee;
-  --line-dark: #d9d9e0;
-  --rowline: #f0f0f4;
+  --brand: #e5322d;
+  --brand-dark: #c4241f;
+  --brand-darker: #a81e19;
+  --brand-light: #fdecea;
+  --green: #137a3e;
+  --green-dark: #0a5d2e;
+  --green-soft: #eaf3ed;
+  --ink: #16222e;
+  --body: #16222e;
+  --muted: #5d6f82;
+  --faint: #8a9aad;
+  --soft: #f6f8fb;
+  --line: #e6ebf2;
+  --line-dark: #cbd5e1;
+  --rowline: #eef2f7;
+  --navy: #0d1826;
   --bg: #fff;
   --danger: #b42318;
   --radius: 12px;
   --radius-lg: 16px;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Nastaliq Urdu", Arial, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Nastaliq Urdu", Arial, sans-serif;
   --font-arabic: "Amiri", "Noto Nastaliq Urdu", serif;
 }
 * { box-sizing: border-box; }
@@ -35,27 +39,28 @@ body {
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 }
-::selection { background: #cfe8d8; color: var(--ink); }
-:focus-visible { outline: 2px solid rgba(11, 107, 74, 0.5); outline-offset: 2px; }
+::selection { background: var(--brand); color: #fff; }
+:focus-visible { outline: 2px solid rgba(229, 50, 45, 0.5); outline-offset: 2px; }
 a { color: var(--brand); text-decoration: none; }
 a:hover { text-decoration: underline; }
 .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 main { padding: 32px 0 80px; min-height: 60vh; }
-h1 { font-size: 2.25rem; line-height: 1.2; margin: 0 0 8px; color: var(--ink); font-weight: 700; }
-h2 { font-size: 1.6rem; line-height: 1.3; margin: 0 0 16px; color: var(--ink); font-weight: 700; }
+h1 { font-size: 2.5rem; line-height: 1.15; margin: 0 0 8px; color: var(--ink); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 12px; color: var(--ink); font-weight: 800; letter-spacing: -0.02em; }
 h3 { font-size: 1.1rem; margin: 0 0 8px; color: var(--ink); font-weight: 700; }
 p { margin: 0 0 12px; }
 small, .muted { color: var(--muted); }
 
 /* Eyebrow label above section headings */
-.eyebrow { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); margin: 0 0 10px; }
+.eyebrow { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); margin: 0 0 10px; }
 .home-section { margin: 64px 0; }
 .home-section:first-child { margin-top: 0; }
+.section-sub { color: var(--muted); font-size: 1.05rem; margin: 0 0 24px; }
 
 /* Slim utility bar — date (Gregorian + Hijri) and next prayer, on every page */
 .topbar { background: var(--soft); color: var(--muted); font-size: 0.85rem; border-bottom: 1px solid var(--line); }
 .topbar-inner { display: flex; justify-content: space-between; align-items: center; gap: 6px 20px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
-.topbar-next { color: var(--brand); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.topbar-next { color: var(--brand); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Header — star wordmark, plain nav links, language pills */
 .header { border-bottom: 1px solid var(--line); background: #fff; position: sticky; top: 0; z-index: 10; }
@@ -64,32 +69,35 @@ small, .muted { color: var(--muted); }
 .brand:hover { text-decoration: none; }
 .brand-star { width: 32px; height: 32px; color: var(--brand); flex: none; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
-.brand-text strong { font-size: 1.2rem; color: var(--ink); font-weight: 700; }
+.brand-text strong { font-size: 1.2rem; color: var(--ink); font-weight: 800; letter-spacing: -0.01em; }
 .brand-text small { color: var(--muted); font-size: 0.8rem; letter-spacing: 0.04em; }
 .nav { display: flex; gap: 4px; }
-.nav-link { padding: 8px 14px; border-radius: 8px; color: var(--ink); font-weight: 600; }
+.nav-link { padding: 8px 14px; border-radius: 8px; color: var(--ink); font-weight: 700; }
 .nav-link:hover { background: var(--soft); text-decoration: none; }
-.nav-link.active { background: var(--brand-soft); color: var(--brand-dark); }
+.nav-link.active { background: var(--brand-light); color: var(--brand-dark); }
 .lang-switch { display: flex; gap: 8px; }
-.lang-btn { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 0.9rem; color: var(--ink); font-weight: 600; }
+.lang-btn { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 0.9rem; color: var(--ink); font-weight: 700; }
 .lang-btn:hover { border-color: var(--line-dark); }
 .lang-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
 
-/* Hero — plain text left, flat image card right */
-.hero-split { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 56px; align-items: center; padding: 40px 0 8px; }
-.hero-eyebrow { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brand); margin: 0 0 14px; }
-.hero-title { font-size: clamp(2.5rem, 6vw, 3.5rem); line-height: 1.1; color: var(--ink); margin: 0 0 16px; font-weight: 700; }
-.hero-sub { font-size: 1.1rem; line-height: 1.7; color: var(--muted); margin: 0 0 28px; max-width: 480px; }
-.hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
-.btn-pill { display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: 8px; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; text-decoration: none; }
+/* Centred hero — H1, intro, CTAs, trust badges (GetImgURL style) */
+.hero-center { text-align: center; padding: 40px 0 8px; max-width: 760px; margin: 0 auto; }
+.hero-eyebrow { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brand); margin: 0 0 14px; }
+.hero-title { font-size: clamp(2.4rem, 6vw, 3.4rem); line-height: 1.1; color: var(--ink); margin: 0 0 16px; font-weight: 800; letter-spacing: -0.02em; }
+.hero-sub { font-size: 1.15rem; line-height: 1.7; color: var(--muted); margin: 0 auto 28px; max-width: 620px; }
+.hero-cta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.btn-pill { display: inline-flex; align-items: center; justify-content: center; padding: 13px 26px; border-radius: 10px; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; text-decoration: none; }
 .btn-pill:hover { text-decoration: none; }
 .btn-pill.primary { background: var(--brand); color: #fff; border: 1px solid var(--brand); }
 .btn-pill.primary:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
 .btn-pill.outline { background: #fff; border: 1px solid var(--line-dark); color: var(--ink); }
 .btn-pill.outline:hover { background: var(--soft); }
-.hero-art { position: relative; }
+.trust-badges { display: flex; gap: 8px 20px; flex-wrap: wrap; justify-content: center; margin-top: 24px; color: var(--muted); font-size: 0.92rem; font-weight: 600; }
+.trust-badges span { display: inline-flex; align-items: center; gap: 6px; }
+.trust-badges span::before { content: "✓"; color: var(--brand); font-weight: 800; }
+.hero-art { margin-top: 32px; }
 .hero-art-img { width: 100%; aspect-ratio: 1.78; object-fit: cover; object-position: center; border-radius: var(--radius-lg); display: block; border: 1px solid var(--line); }
-.hero-chip { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 0.9rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hero-chip { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-weight: 700; font-size: 0.92rem; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 16px; }
 .hero-chip svg { width: 14px; height: 14px; color: var(--brand); flex: none; }
 
 /* Bismillah divider — plain centred calligraphy */
@@ -98,28 +106,46 @@ small, .muted { color: var(--muted); }
 .calligraphy p { font-family: var(--font-arabic); font-size: 1.7rem; color: var(--ink); margin: 0; line-height: 1.4; }
 
 /* Friday-only bar: date + Jumu'ah Day + countdown + next prayer */
-.friday-bar { border: 1px solid var(--line); background: var(--brand-softer); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; text-align: center; }
+.friday-bar { border: 1px solid var(--line); background: var(--brand-light); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; text-align: center; }
 .friday-date { font-weight: 700; color: var(--ink); }
 .jumuah-badge { display: inline-block; background: var(--brand); color: #fff; border-radius: 20px; padding: 4px 14px; font-weight: 700; margin: 8px 0; }
-.friday-countdown { font-size: 1.8rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.friday-countdown { font-size: 1.8rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
 .friday-next { color: var(--muted); }
 
 /* Prayer times — clean table card, next prayer highlighted */
 .prayer-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
 .prayer-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--rowline); }
 .prayer-row:last-child { border-bottom: none; }
-.prayer-name { font-size: 1.05rem; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 10px; }
-.prayer-time { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
-.prayer-row.next { background: var(--brand-soft); border-inline-start: 3px solid var(--brand); }
-.prayer-next-badge { background: var(--brand); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.06em; }
+.prayer-name { font-size: 1.05rem; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+.prayer-time { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.prayer-row.next { background: var(--brand-light); border-inline-start: 3px solid var(--brand); }
+.prayer-next-badge { background: var(--brand); color: #fff; font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.06em; }
 
-/* Feature cards — 4-up, like the model's "Why use" section */
-.feature-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+/* Feature cards — 3-up grid (Why choose) */
+.feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 820px) { .feature-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 480px) { .feature-grid { grid-template-columns: 1fr; } }
 .feature-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; background: #fff; }
 .feature-card h3 { margin: 0 0 8px; }
 .feature-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+/* How-to — 3 numbered steps */
+.steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: step; }
+@media (max-width: 640px) { .steps-grid { grid-template-columns: 1fr; } }
+.step-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; background: #fff; }
+.step-num { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; font-size: 1.05rem; margin-bottom: 12px; }
+.step-card h3 { margin: 0 0 8px; }
+.step-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+/* FAQ — simple Q&A blocks */
+.faq-item { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; background: #fff; margin-bottom: 12px; }
+.faq-item h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.faq-item p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+/* CTA band — navy, white text, red button */
+.cta-band { background: var(--navy); border-radius: var(--radius-lg); padding: 44px 32px; text-align: center; color: #fff; }
+.cta-band h2 { color: #fff; margin: 0 0 10px; }
+.cta-band p { color: rgba(255,255,255,0.75); margin: 0 0 24px; font-size: 1.05rem; }
 
 /* Daily Hadees — simple quote card */
 .hadith-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 36px 32px; text-align: center; }
@@ -138,14 +164,14 @@ small, .muted { color: var(--muted); }
 .stat { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: #fff; text-align: center; }
 .stat small { display: block; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .stat strong { font-size: 1.875rem; display: block; margin-top: 4px; }
-.jama-amt { color: var(--brand); }
-.kharcha-amt { color: #b42318; }
+.jama-amt { color: var(--green); }
+.kharcha-amt { color: var(--brand-dark); }
 .dash { color: var(--muted); }
-.stat.green { background: var(--brand-soft); border-color: #bcd8c8; }
-.stat.gold { background: var(--brand-soft); border-color: #bcd8c8; }
+.stat.green { background: var(--green-soft); border-color: #bcd8c8; }
+.stat.gold { background: var(--brand-light); border-color: #f3c1bf; }
 .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; background: #fff; margin-bottom: 16px; }
 .notice { border: 1px solid var(--line); background: var(--soft); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; font-size: 0.92rem; }
-.notice.green { border-color: #bcd8c8; background: var(--brand-soft); }
+.notice.green { border-color: #bcd8c8; background: var(--green-soft); }
 
 /* Tables */
 table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
@@ -157,10 +183,10 @@ tfoot td { font-weight: 700; border-top: 2px solid var(--ink); background: var(-
 
 /* Ledger — green = money in, red = money out */
 .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
-.badge-jama { background: var(--brand-soft); color: var(--brand-darker); }
-.badge-kharcha { background: #fdecea; color: #8f1d17; }
-.amt-jama { color: var(--brand); font-weight: 700; }
-.amt-kharcha { color: #b42318; font-weight: 700; }
+.badge-jama { background: var(--green-soft); color: var(--green-dark); }
+.badge-kharcha { background: var(--brand-light); color: var(--brand-darker); }
+.amt-jama { color: var(--green); font-weight: 700; }
+.amt-kharcha { color: var(--brand-dark); font-weight: 700; }
 .table-wrap { overflow-x: auto; padding: 0; }
 .bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
 .bar-label { width: 140px; flex: none; font-size: 0.92rem; }
@@ -179,7 +205,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); out
 @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; } }
 .btn {
   display: inline-block; background: var(--brand); color: #fff; border: 0;
-  padding: 10px 18px; border-radius: 8px; font: inherit; font-weight: 600;
+  padding: 10px 18px; border-radius: 8px; font: inherit; font-weight: 700;
   cursor: pointer; margin-top: 14px;
 }
 .btn:hover { background: var(--brand-dark); }
@@ -188,13 +214,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); out
 .btn.small { padding: 6px 10px; font-size: 0.85rem; margin-top: 0; }
 .btn + .btn { margin-inline-start: 8px; }
 .error { color: var(--danger); font-weight: 600; }
-.success { color: var(--brand-dark); font-weight: 600; }
+.success { color: var(--green-dark); font-weight: 600; }
 .tabs { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
 .tab-btn { background: var(--soft); border: 1px solid var(--line); padding: 8px 14px; border-radius: 20px; cursor: pointer; font: inherit; }
 .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
 .announcement { border-inline-start: 3px solid var(--brand); padding: 4px 0 4px 14px; margin-bottom: 16px; }
 [dir="rtl"] .announcement { border-inline-start: none; border-inline-end: 3px solid var(--brand); padding: 4px 14px 4px 0; }
-.stat.dark { background: var(--brand-soft); border-color: #bcd8c8; }
+.stat.dark { background: var(--brand-light); border-color: #f3c1bf; }
 .stat.dark small { color: var(--ink); }
 .stat.dark strong { color: var(--ink); }
 
@@ -202,11 +228,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); out
 .ledger-table thead th { background: var(--soft); color: var(--ink); font-weight: 700; }
 .ledger-table td { padding: 14px 18px; }
 .register-banner { background: var(--soft); color: var(--ink); text-align: center; border-radius: 0; padding: 18px 14px; margin-bottom: 0; border-bottom: 1px solid var(--line); }
-.register-banner strong { display: block; font-size: 1.3rem; font-weight: 700; }
+.register-banner strong { display: block; font-size: 1.3rem; font-weight: 800; }
 .register-banner span { font-size: 0.9rem; color: var(--muted); }
 .opening-row td { background: var(--soft); }
 .total-row td { background: var(--soft); }
-.closing-row td { background: var(--brand-soft); color: var(--ink); }
+.closing-row td { background: var(--brand-light); color: var(--ink); }
 .filter-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .filter-row > div { flex: 1 1 160px; }
 .filter-row > div:first-child { flex: 2 1 220px; }
@@ -223,7 +249,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); out
 .ledger-table th:first-child, .ledger-table td:first-child { width: 52px; }
 
 /* Note strip (Home ledger note + Hisaab Juma note) */
-.note-strip { background: var(--brand-soft); border-radius: var(--radius); padding: 16px; text-align: left; font-size: 0.95rem; color: var(--ink); }
+.note-strip { background: var(--green-soft); border-radius: var(--radius); padding: 16px; text-align: left; font-size: 0.95rem; color: var(--ink); }
 
 /* Hisaab tables: soft header, dark bold header text, white Total row */
 .hisaab-table thead th { background: var(--soft); color: var(--ink); font-weight: 700; }
@@ -231,20 +257,19 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); out
 
 .row-actions { white-space: nowrap; }
 
-/* Light footer — star, Bismillah calligraphy, name, note, nav */
-.footer-dark { background: #fff; color: var(--muted); padding: 48px 0 40px; margin-top: 80px; text-align: center; border-top: 1px solid var(--line); }
+/* Navy footer — star, Bismillah calligraphy, name, note, nav */
+.footer-dark { background: var(--navy); color: rgba(255,255,255,0.75); padding: 48px 0 40px; margin-top: 80px; text-align: center; }
 .footer-star { width: 28px; height: 28px; color: var(--brand); margin: 0 auto 16px; display: block; }
-.footer-bismillah { font-family: var(--font-arabic); font-size: 1.6rem; color: var(--ink); margin: 0 0 12px; line-height: 1.5; }
-.footer-name { font-size: 1.15rem; color: var(--ink); font-weight: 700; margin: 0 0 8px; }
-.footer-note { font-size: 0.92rem; color: var(--muted); margin: 0 0 20px; }
+.footer-bismillah { font-family: var(--font-arabic); font-size: 1.6rem; color: #fff; margin: 0 0 12px; line-height: 1.5; }
+.footer-name { font-size: 1.15rem; color: #fff; font-weight: 800; margin: 0 0 8px; }
+.footer-note { font-size: 0.92rem; color: rgba(255,255,255,0.65); margin: 0 0 20px; }
 .footer-nav { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
-.footer-nav a { color: var(--muted); font-weight: 600; }
-.footer-nav a:hover { color: var(--brand); }
+.footer-nav a { color: rgba(255,255,255,0.75); font-weight: 700; }
+.footer-nav a:hover { color: #fff; }
 
 /* Responsive */
 @media (max-width: 820px) {
-  .hero-split { grid-template-columns: 1fr; gap: 32px; padding: 32px 0 8px; }
-  .hero-title { font-size: 2.5rem; }
+  .hero-title { font-size: 2.4rem; }
   .hero-sub { max-width: none; }
   .home-section { margin: 48px 0; }
   .header-inner { gap: 12px; }

@@ -17,4 +17,4 @@ TOKEN_SECRET = "change-me-in-production-via-wrangler-secret"
 [[d1_databases]]
 binding = "DB"
 database_name = "raza-masjid-db"
-database_id = "REPLACE_AFTER_D1_CREATE"
+database_id = "b62697bc-abf1-48c5-9851-f69bf65320f6"

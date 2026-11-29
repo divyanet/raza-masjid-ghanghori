@@ -75,15 +75,18 @@ export function drawLedgerCanvas(d: LedgerExportData): HTMLCanvasElement {
     balance: [PAD + 882, 150],
   } as const;
 
-  // Title block
+  // Title block — centred (HRK order 2026-11-30: header lines must sit in the
+  // middle of the exported image/PDF, not on the left).
   ctx.fillStyle = GREEN_DARK;
   ctx.font = "700 22px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText(truncate(ctx, d.masjidName, W - PAD * 2), PAD, 40);
+  ctx.textAlign = "center";
+  ctx.fillText(truncate(ctx, d.masjidName, W - PAD * 2), W / 2, 40);
   ctx.fillStyle = MUTED;
   ctx.font = "14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText(truncate(ctx, `${d.labels.ledger} — ${d.village} · ${d.period}`, W - PAD * 2), PAD, 68);
+  ctx.fillText(truncate(ctx, `${d.labels.ledger} — ${d.village} · ${d.period}`, W - PAD * 2), W / 2, 68);
   ctx.fillStyle = GOLD;
-  ctx.fillRect(PAD, 82, 64, 4);
+  ctx.fillRect((W - 64) / 2, 82, 64, 4);
+  ctx.textAlign = "left";
 
   // Stat boxes
   const boxW = (W - PAD * 2 - 24) / 3;

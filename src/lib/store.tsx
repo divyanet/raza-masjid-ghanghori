@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { IS_LIVE, loadData } from "./api";
+import { IS_LIVE, LS_DATA, loadData } from "./api";
 import { SEED_DATA } from "./data";
 import type { Lang, MasjidData } from "./types";
 
@@ -34,6 +34,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (saved === "en" || saved === "hi") setLangState(saved);
     } catch { /* ignore */ }
     refresh();
+    // New entries must show immediately: re-load data when it changes in
+    // another tab (admin open in a second tab), and when the user switches
+    // back to this tab. Without this, a tab opened before the entry was
+    // added kept showing the old hisaab until a manual refresh.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === LS_DATA) refresh();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

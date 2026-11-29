@@ -10,7 +10,7 @@ export const IS_LIVE = API_URL.length > 0;
 // public copy) — v2 key forces every browser to re-seed from the new seed;
 // amounts/dates are unchanged, so no real hisaab is lost. Admin login lives
 // in a separate key (rm-admin-v1) and is NOT affected.
-const LS_DATA = "rm-data-v2";
+export const LS_DATA = "rm-data-v2";
 const LS_TOKEN = "rm-token";
 // One fixed admin for the whole site (HRK order 2026-11-29): the same
 // username + password work on every device — no per-device setup form.

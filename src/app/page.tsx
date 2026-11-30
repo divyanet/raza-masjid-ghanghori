@@ -62,8 +62,8 @@ export default function HomePage() {
         </div>
       )}
 
-      <section className="hero-split">
-        <div>
+      <section className="hero-bg">
+        <div className="hero-bg-inner">
           <p className="hero-eyebrow">Village {s.village}</p>
           <h1 className="hero-title">{s.masjid_name.replace(" Ghanghori", "")}</h1>
           <p className="hero-sub">{t(lang, "heroSub")}</p>
@@ -71,9 +71,6 @@ export default function HomePage() {
             <a href="#timings" className="btn-pill primary">{t(lang, "heroCtaTimings")}</a>
             <Link href="/hisaab" className="btn-pill outline">{t(lang, "heroCtaHisaab")}</Link>
           </div>
-        </div>
-        <div className="hero-art">
-          <img src="/hero-mosque.jpg" alt="Noori Masjid Ghanghori — raat me safed masjid, hara gumbad, lambi minaar, chaand aur gaon ke khet" className="hero-art-img" />
           <div className="hero-chip">
             <StarMark />
             {t(lang, "nextPrayer")}: {t(lang, next.key)} — {countdown(next.secs)}

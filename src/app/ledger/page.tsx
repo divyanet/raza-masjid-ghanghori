@@ -9,7 +9,7 @@ import { buildLedger, formatMonthKey, formatShortDate, type LedgerEntry } from "
 import { t } from "../../lib/i18n";
 import { exportLedgerImage, exportLedgerPdf, type LedgerExportData } from "../../lib/ledger-export";
 import { useStore } from "../../lib/store";
-import { transliterateText, useHinglishField } from "../../lib/transliterate";
+import { useHinglishField } from "../../lib/transliterate";
 import { EXPENSE_CATEGORIES, inr } from "../../lib/types";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -62,9 +62,6 @@ export default function LedgerPage() {
   const addLabel = useHinglishField(form.label, (v) => setForm((f) => ({ ...f, label: v })), hinglish);
   const addNote = useHinglishField(form.note, (v) => setForm((f) => ({ ...f, note: v })), hinglish);
   const editLabel = useHinglishField(editForm.label, (v) => setEditForm((f) => ({ ...f, label: v })), hinglish);
-  async function toHindi(text: string) {
-    return hinglish ? transliterateText(text) : text;
-  }
   const [exported, setExported] = useState<{ kind: "image" | "pdf"; url: string; filename: string; blob: Blob; canShare: boolean } | null>(null);
 
   useEffect(() => { setAuthed(isLoggedIn()); }, []);
@@ -185,9 +182,9 @@ export default function LedgerPage() {
     setBusy(true);
     try {
       if (form.kind === "donation") {
-        await addDonation({ donor_name: (await toHindi(form.label)).trim(), amount, date: form.date, method: form.detail, note: await toHindi(form.note) });
+        await addDonation({ donor_name: form.label.trim(), amount, date: form.date, method: form.detail, note: form.note });
       } else {
-        await addExpense({ title: (await toHindi(form.label)).trim(), category: form.detail, amount, date: form.date, note: await toHindi(form.note) });
+        await addExpense({ title: form.label.trim(), category: form.detail, amount, date: form.date, note: form.note });
       }
       setForm(blankForm(form.kind));
       setOk(t(lang, "entrySaved"));
@@ -210,9 +207,9 @@ export default function LedgerPage() {
     setBusy(true);
     try {
       if (editing.kind === "donation") {
-        await updateDonation(editing.id, { donor_name: (await toHindi(editForm.label)).trim(), amount, date: editForm.date, method: editForm.detail, note: await toHindi(editForm.note) });
+        await updateDonation(editing.id, { donor_name: editForm.label.trim(), amount, date: editForm.date, method: editForm.detail, note: editForm.note });
       } else {
-        await updateExpense(editing.id, { title: (await toHindi(editForm.label)).trim(), category: editForm.detail, amount, date: editForm.date, note: await toHindi(editForm.note) });
+        await updateExpense(editing.id, { title: editForm.label.trim(), category: editForm.detail, amount, date: editForm.date, note: editForm.note });
       }
       setEditing(null);
       setOk(t(lang, "entrySaved"));

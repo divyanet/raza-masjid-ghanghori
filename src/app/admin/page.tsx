@@ -10,7 +10,7 @@ import { inr } from "../../lib/types";
 import { t } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { EXPENSE_CATEGORIES, type Settings } from "../../lib/types";
-import { transliterateText, useHinglishField } from "../../lib/transliterate";
+import { useHinglishField } from "../../lib/transliterate";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -48,12 +48,6 @@ export default function AdminPage() {
   const aTitle = useHinglishField(aForm.title, (v) => setAForm((f) => ({ ...f, title: v })), hinglish);
   const aBody = useHinglishField(aForm.body, (v) => setAForm((f) => ({ ...f, body: v })), hinglish);
 
-  // Final safety net: convert any Latin words left in the text fields
-  // before saving, so a pasted or fast-typed entry still lands in Hindi.
-  async function toHindi(text: string) {
-    return hinglish ? transliterateText(text) : text;
-  }
-
   useEffect(() => {
     setAuthed(isLoggedIn());
   }, []);
@@ -80,7 +74,7 @@ export default function AdminPage() {
   async function submitDonation(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      const body = { donor_name: (await toHindi(dForm.donor_name)) || "Anonymous", amount: parseInt(dForm.amount, 10), date: dForm.date, method: dForm.method, note: await toHindi(dForm.note) };
+      const body = { donor_name: dForm.donor_name || "Anonymous", amount: parseInt(dForm.amount, 10), date: dForm.date, method: dForm.method, note: dForm.note };
       if (dForm.id) await updateDonation(dForm.id, body); else await addDonation(body);
       setDForm({ id: 0, donor_name: "", amount: "", date: today(), method: "Cash", note: "" });
       setOk(t(lang, "entrySaved")); await refresh();
@@ -90,7 +84,7 @@ export default function AdminPage() {
   async function submitExpense(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      const body = { title: await toHindi(eForm.title), category: eForm.category, amount: parseInt(eForm.amount, 10), date: eForm.date, note: await toHindi(eForm.note) };
+      const body = { title: eForm.title, category: eForm.category, amount: parseInt(eForm.amount, 10), date: eForm.date, note: eForm.note };
       if (eForm.id) await updateExpense(eForm.id, body); else await addExpense(body);
       setEForm({ id: 0, title: "", category: "Misc", amount: "", date: today(), note: "" });
       setOk(t(lang, "entrySaved")); await refresh();
@@ -100,7 +94,7 @@ export default function AdminPage() {
   async function submitAnnouncement(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      const body = { title: await toHindi(aForm.title), body: await toHindi(aForm.body), date: aForm.date };
+      const body = { title: aForm.title, body: aForm.body, date: aForm.date };
       if (aForm.id) await updateAnnouncement(aForm.id, body); else await addAnnouncement(body);
       setAForm({ id: 0, title: "", body: "", date: today() });
       setOk(t(lang, "entrySaved")); await refresh();

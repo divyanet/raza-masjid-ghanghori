@@ -10,6 +10,7 @@ import { inr } from "../../lib/types";
 import { t } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { EXPENSE_CATEGORIES, type Settings } from "../../lib/types";
+import { transliterateText, useHinglishField } from "../../lib/transliterate";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -28,6 +29,30 @@ export default function AdminPage() {
   const [eForm, setEForm] = useState({ id: 0, title: "", category: "Misc", amount: "", date: today(), note: "" });
   const [aForm, setAForm] = useState({ id: 0, title: "", body: "", date: today() });
   const [sForm, setSForm] = useState<Settings>(data.settings);
+
+  // Hinglish → हिंदी: type in Roman, the entry is saved in Devanagari.
+  // Default ON (HRK asked for it); choice is remembered on this device.
+  const [hinglish, setHinglish] = useState<boolean>(() => {
+    try { return localStorage.getItem("rm-hinglish") !== "0"; } catch { return true; }
+  });
+  const toggleHinglish = (v: boolean) => {
+    setHinglish(v);
+    try { localStorage.setItem("rm-hinglish", v ? "1" : "0"); } catch { /* ignore */ }
+  };
+
+  // Transliteration-aware handlers for the text fields.
+  const dName = useHinglishField(dForm.donor_name, (v) => setDForm((f) => ({ ...f, donor_name: v })), hinglish);
+  const dNote = useHinglishField(dForm.note, (v) => setDForm((f) => ({ ...f, note: v })), hinglish);
+  const eTitle = useHinglishField(eForm.title, (v) => setEForm((f) => ({ ...f, title: v })), hinglish);
+  const eNote = useHinglishField(eForm.note, (v) => setEForm((f) => ({ ...f, note: v })), hinglish);
+  const aTitle = useHinglishField(aForm.title, (v) => setAForm((f) => ({ ...f, title: v })), hinglish);
+  const aBody = useHinglishField(aForm.body, (v) => setAForm((f) => ({ ...f, body: v })), hinglish);
+
+  // Final safety net: convert any Latin words left in the text fields
+  // before saving, so a pasted or fast-typed entry still lands in Hindi.
+  async function toHindi(text: string) {
+    return hinglish ? transliterateText(text) : text;
+  }
 
   useEffect(() => {
     setAuthed(isLoggedIn());
@@ -55,7 +80,7 @@ export default function AdminPage() {
   async function submitDonation(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      const body = { donor_name: dForm.donor_name || "Anonymous", amount: parseInt(dForm.amount, 10), date: dForm.date, method: dForm.method, note: dForm.note };
+      const body = { donor_name: (await toHindi(dForm.donor_name)) || "Anonymous", amount: parseInt(dForm.amount, 10), date: dForm.date, method: dForm.method, note: await toHindi(dForm.note) };
       if (dForm.id) await updateDonation(dForm.id, body); else await addDonation(body);
       setDForm({ id: 0, donor_name: "", amount: "", date: today(), method: "Cash", note: "" });
       setOk(t(lang, "entrySaved")); await refresh();
@@ -65,7 +90,7 @@ export default function AdminPage() {
   async function submitExpense(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      const body = { title: eForm.title, category: eForm.category, amount: parseInt(eForm.amount, 10), date: eForm.date, note: eForm.note };
+      const body = { title: await toHindi(eForm.title), category: eForm.category, amount: parseInt(eForm.amount, 10), date: eForm.date, note: await toHindi(eForm.note) };
       if (eForm.id) await updateExpense(eForm.id, body); else await addExpense(body);
       setEForm({ id: 0, title: "", category: "Misc", amount: "", date: today(), note: "" });
       setOk(t(lang, "entrySaved")); await refresh();
@@ -75,7 +100,7 @@ export default function AdminPage() {
   async function submitAnnouncement(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      const body = { title: aForm.title, body: aForm.body, date: aForm.date };
+      const body = { title: await toHindi(aForm.title), body: await toHindi(aForm.body), date: aForm.date };
       if (aForm.id) await updateAnnouncement(aForm.id, body); else await addAnnouncement(body);
       setAForm({ id: 0, title: "", body: "", date: today() });
       setOk(t(lang, "entrySaved")); await refresh();
@@ -133,13 +158,18 @@ export default function AdminPage() {
         <button type="button" className={tab === "settings" ? "tab-btn active" : "tab-btn"} onClick={() => setTab("settings")}>{t(lang, "settingsTab")}</button>
       </div>
 
+      <label className="hinglish-toggle">
+        <input type="checkbox" checked={hinglish} onChange={(e) => toggleHinglish(e.target.checked)} />
+        <span><strong>Hinglish → हिंदी</strong> — Roman me type karo, entry Hindi me save hogi. English likhna ho to band kar do.</span>
+      </label>
+
       {tab === "dashboard" && (
         <>
           <div className="card">
             <h3>{dForm.id ? `${t(lang, "edit")} — ${t(lang, "addChanda")}` : t(lang, "addChanda")}</h3>
             <form onSubmit={submitDonation}>
               <div className="form-row">
-                <div><label>{t(lang, "donorName")}</label><input value={dForm.donor_name} onChange={(e) => setDForm({ ...dForm, donor_name: e.target.value })} /></div>
+                <div><label>{t(lang, "donorName")}</label><input value={dForm.donor_name} onChange={dName.onChange} onBlur={dName.onBlur} /></div>
                 <div><label>{t(lang, "amount")} (₹)</label><input type="number" min={1} value={dForm.amount} onChange={(e) => setDForm({ ...dForm, amount: e.target.value })} required /></div>
                 <div><label>{t(lang, "date")}</label><input type="date" value={dForm.date} onChange={(e) => setDForm({ ...dForm, date: e.target.value })} required /></div>
                 <div><label>{t(lang, "method")}</label>
@@ -149,7 +179,7 @@ export default function AdminPage() {
                 </div>
               </div>
               <label>{t(lang, "note")}</label>
-              <input value={dForm.note} onChange={(e) => setDForm({ ...dForm, note: e.target.value })} />
+              <input value={dForm.note} onChange={dNote.onChange} onBlur={dNote.onBlur} />
               <button className="btn" type="submit" disabled={busy}>{t(lang, "save")}</button>
               {dForm.id > 0 && <button className="btn secondary" type="button" onClick={() => setDForm({ id: 0, donor_name: "", amount: "", date: today(), method: "Cash", note: "" })}>{t(lang, "cancel")}</button>}
             </form>
@@ -159,7 +189,7 @@ export default function AdminPage() {
             <h3>{eForm.id ? `${t(lang, "edit")} — ${t(lang, "addKharcha")}` : t(lang, "addKharcha")}</h3>
             <form onSubmit={submitExpense}>
               <div className="form-row">
-                <div><label>{t(lang, "title")}</label><input value={eForm.title} onChange={(e) => setEForm({ ...eForm, title: e.target.value })} required /></div>
+                <div><label>{t(lang, "title")}</label><input value={eForm.title} onChange={eTitle.onChange} onBlur={eTitle.onBlur} required /></div>
                 <div><label>{t(lang, "category")}</label>
                   <select value={eForm.category} onChange={(e) => setEForm({ ...eForm, category: e.target.value })}>
                     {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
@@ -169,7 +199,7 @@ export default function AdminPage() {
                 <div><label>{t(lang, "date")}</label><input type="date" value={eForm.date} onChange={(e) => setEForm({ ...eForm, date: e.target.value })} required /></div>
               </div>
               <label>{t(lang, "note")}</label>
-              <input value={eForm.note} onChange={(e) => setEForm({ ...eForm, note: e.target.value })} />
+              <input value={eForm.note} onChange={eNote.onChange} onBlur={eNote.onBlur} />
               <button className="btn" type="submit" disabled={busy}>{t(lang, "save")}</button>
               {eForm.id > 0 && <button className="btn secondary" type="button" onClick={() => setEForm({ id: 0, title: "", category: "Misc", amount: "", date: today(), note: "" })}>{t(lang, "cancel")}</button>}
             </form>
@@ -179,9 +209,9 @@ export default function AdminPage() {
             <h3>{aForm.id ? `${t(lang, "edit")} — ${t(lang, "addAnnouncement")}` : t(lang, "addAnnouncement")}</h3>
             <form onSubmit={submitAnnouncement}>
               <label>{t(lang, "title")}</label>
-              <input value={aForm.title} onChange={(e) => setAForm({ ...aForm, title: e.target.value })} required />
+              <input value={aForm.title} onChange={aTitle.onChange} onBlur={aTitle.onBlur} required />
               <label>{t(lang, "body")}</label>
-              <textarea rows={3} value={aForm.body} onChange={(e) => setAForm({ ...aForm, body: e.target.value })} />
+              <textarea rows={3} value={aForm.body} onChange={aBody.onChange} onBlur={aBody.onBlur} />
               <label>{t(lang, "date")}</label>
               <input type="date" value={aForm.date} onChange={(e) => setAForm({ ...aForm, date: e.target.value })} required />
               <button className="btn" type="submit" disabled={busy}>{t(lang, "save")}</button>

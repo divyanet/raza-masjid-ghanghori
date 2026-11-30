@@ -9,7 +9,7 @@ import { buildLedger, formatMonthKey, formatShortDate, type LedgerEntry } from "
 import { t } from "../../lib/i18n";
 import { exportLedgerImage, exportLedgerPdf, type LedgerExportData } from "../../lib/ledger-export";
 import { useStore } from "../../lib/store";
-import { useHinglishField } from "../../lib/transliterate";
+import { useHinglishField, displayText } from "../../lib/transliterate";
 import { EXPENSE_CATEGORIES, inr } from "../../lib/types";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -105,9 +105,10 @@ export default function LedgerPage() {
   const fKharcha = filtered.filter((e) => e.kind === "expense").reduce((s, e) => s + e.amount, 0);
 
   // Vivaran sub-line: donations show the note; expenses show "Category — note".
+  // Shown in the site language (English -> Hinglish, Hindi -> Hindi).
   const subLine = (e: LedgerEntry): string => {
-    if (e.kind === "donation") return e.note;
-    return e.note ? `${e.detail} — ${e.note}` : e.detail;
+    if (e.kind === "donation") return displayText(e.note, lang);
+    return e.note ? `${displayText(e.detail, lang)} — ${displayText(e.note, lang)}` : displayText(e.detail, lang);
   };
 
   function fail(e: unknown) {
@@ -423,7 +424,7 @@ export default function LedgerPage() {
                 <tr key={`${e.kind}-${e.id}`}>
                   <td>{i + 1}</td>
                   <td>{formatShortDate(e.date)}</td>
-                  <td><strong>{e.label}</strong>{subline ? <><br /><small>{subline}</small></> : null}</td>
+                  <td><strong>{displayText(e.label, lang)}</strong>{subline ? <><br /><small>{subline}</small></> : null}</td>
                   <td className={e.kind === "donation" ? "num amt-jama" : "num dash"}>{e.kind === "donation" ? `+${fmtNum(e.amount)}` : "—"}</td>
                   <td className={e.kind === "expense" ? "num amt-kharcha" : "num dash"}>{e.kind === "expense" ? `−${fmtNum(e.amount)}` : "—"}</td>
                   <td className="num"><strong>{inr(e.balanceAfter)}</strong></td>
@@ -510,7 +511,7 @@ export default function LedgerPage() {
           return (
             <div className="ledger-card" key={`${e.kind}-${e.id}`}>
               <div className="ledger-card-top">
-                <strong>{i + 1}. {e.label}</strong>
+                <strong>{i + 1}. {displayText(e.label, lang)}</strong>
                 <span className="muted">{formatShortDate(e.date)}</span>
               </div>
               {subline ? <p className="ledger-card-sub">{subline}</p> : null}

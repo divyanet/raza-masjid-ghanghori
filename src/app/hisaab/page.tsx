@@ -4,6 +4,7 @@ import { categoryGroups, formatMonthKey, monthTotals, totals } from "../../lib/d
 import { inr } from "../../lib/types";
 import { t } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
+import { displayText } from "../../lib/transliterate";
 
 export default function HisaabPage() {
   const { lang, data } = useStore();
@@ -57,14 +58,14 @@ export default function HisaabPage() {
           </thead>
           <tbody>
             {groups.map((g) => (
-              <tr key={g.label}><td>{g.label}</td><td className={g.kind === "donation" ? "num amt-jama" : "num amt-kharcha"}>{inr(g.amount)}</td></tr>
+              <tr key={g.label}><td>{displayText(g.label, lang)}</td><td className={g.kind === "donation" ? "num amt-jama" : "num amt-kharcha"}>{inr(g.amount)}</td></tr>
             ))}
           </tbody>
         </table>
       </div>
       {groups.filter((g) => g.kind === "donation" && g.amounts.length > 1).map((g) => (
         <p className="note-strip" key={g.label}>
-          {g.label} {t(lang, "jama")}: {g.amounts.map((a) => inr(a)).join(" + ")} = {inr(g.amount)}
+          {displayText(g.label, lang)} {t(lang, "jama")}: {g.amounts.map((a) => inr(a)).join(" + ")} = {inr(g.amount)}
         </p>
       ))}
     </>

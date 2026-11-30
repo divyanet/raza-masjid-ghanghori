@@ -9,6 +9,7 @@ import { getDailyHadith } from "../lib/hadiths";
 import { countdown, istDate, istParts, nextPrayer } from "../lib/prayer";
 import { inr } from "../lib/types";
 import type { Settings } from "../lib/types";
+import { displayText } from "../lib/transliterate";
 import StarMark from "../components/StarMark";
 
 const PRAYERS = [
@@ -127,8 +128,8 @@ export default function HomePage() {
           {data.announcements.length === 0 && <p className="muted">{t(lang, "noAnnouncements")}</p>}
           {data.announcements.map((a) => (
             <article className="announcement" key={a.id}>
-              <h3>{a.title}</h3>
-              <p>{a.body}</p>
+              <h3>{displayText(a.title, lang)}</h3>
+              <p>{displayText(a.body, lang)}</p>
               <small>{a.date}</small>
             </article>
           ))}

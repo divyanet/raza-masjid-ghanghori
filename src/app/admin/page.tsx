@@ -10,7 +10,7 @@ import { inr } from "../../lib/types";
 import { t } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { EXPENSE_CATEGORIES, type Settings } from "../../lib/types";
-import { useHinglishField } from "../../lib/transliterate";
+import { useHinglishField, displayText } from "../../lib/transliterate";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -220,7 +220,7 @@ export default function AdminPage() {
               <tbody>
                 {data.donations.map((d) => (
                   <tr key={d.id}>
-                    <td>{d.donor_name}</td><td className="num">{inr(d.amount)}</td><td>{d.date}</td><td>{d.method}</td>
+                    <td>{displayText(d.donor_name, lang)}</td><td className="num">{inr(d.amount)}</td><td>{d.date}</td><td>{d.method}</td>
                     <td className="row-actions">
                       <button className="btn secondary small" type="button" onClick={() => setDForm({ id: d.id, donor_name: d.donor_name, amount: String(d.amount), date: d.date, method: d.method, note: d.note })}>{t(lang, "edit")}</button>
                       <button className="btn danger small" type="button" onClick={() => del("d", d.id)}>{t(lang, "delete")}</button>
@@ -238,7 +238,7 @@ export default function AdminPage() {
               <tbody>
                 {data.expenses.map((e) => (
                   <tr key={e.id}>
-                    <td>{e.title}</td><td>{e.category}</td><td className="num">{inr(e.amount)}</td><td>{e.date}</td>
+                    <td>{displayText(e.title, lang)}</td><td>{displayText(e.category, lang)}</td><td className="num">{inr(e.amount)}</td><td>{e.date}</td>
                     <td className="row-actions">
                       <button className="btn secondary small" type="button" onClick={() => setEForm({ id: e.id, title: e.title, category: e.category, amount: String(e.amount), date: e.date, note: e.note })}>{t(lang, "edit")}</button>
                       <button className="btn danger small" type="button" onClick={() => del("e", e.id)}>{t(lang, "delete")}</button>
@@ -252,7 +252,7 @@ export default function AdminPage() {
           <h2>{t(lang, "announcements")}</h2>
           {data.announcements.map((a) => (
             <div className="card" key={a.id}>
-              <h3>{a.title}</h3><p>{a.body}</p><small>{a.date}</small>
+              <h3>{displayText(a.title, lang)}</h3><p>{displayText(a.body, lang)}</p><small>{a.date}</small>
               <p>
                 <button className="btn secondary small" type="button" onClick={() => setAForm({ id: a.id, title: a.title, body: a.body, date: a.date })}>{t(lang, "edit")}</button>
                 <button className="btn danger small" type="button" onClick={() => del("a", a.id)}>{t(lang, "delete")}</button>

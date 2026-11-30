@@ -33,6 +33,90 @@ export async function transliterateText(text: string): Promise<string> {
   return out.join("");
 }
 
+// ---- Devanagari → Roman (Hinglish) for display ----
+// Rule-based, synchronous, no network. Used when the site language is
+// English so a Devanagari entry reads as Hinglish ("सल्लू खान ने दिए" ->
+// "sallu khan ne diye"). English text passes through unchanged.
+
+const DEVA_VOWEL: Record<string, string> = {
+  "अ": "a", "आ": "a", "इ": "i", "ई": "i", "उ": "u", "ऊ": "u",
+  "ऋ": "ri", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au",
+};
+const DEVA_CONS: Record<string, string> = {
+  "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "n",
+  "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "n",
+  "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
+  "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+  "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
+  "य": "y", "र": "r", "ल": "l", "व": "v",
+  "श": "sh", "ष": "sh", "स": "s", "ह": "h",
+  "क्ष": "ksh", "त्र": "tr", "ज्ञ": "gy",
+};
+// Nukta consonants use casual Hinglish letters (ड़=d, ढ़=dh) to match how HRK types.
+const DEVA_NUKTA: Record<string, string> = {
+  "ड": "d", "ढ": "dh", "क": "q", "ख": "kh", "ग": "gh", "ज": "z", "फ": "f",
+};
+const DEVA_MATRA: Record<string, string> = {
+  "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u",
+  "ृ": "ri", "े": "e", "ै": "ai", "ो": "o", "ौ": "au",
+  "ं": "n", "ँ": "n", "ः": "h",
+};
+const DEVA_HALANT = "्";
+const DEVA_NUKTA_CH = "़";
+const isDeva = (ch: string | undefined) => !!ch && /[ऀ-ॿ]/.test(ch);
+
+export function toRoman(text: string): string {
+  let out = "";
+  let i = 0;
+  let wordConsCount = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (!isDeva(ch)) { out += ch; i++; wordConsCount = 0; continue; }
+    if (DEVA_VOWEL[ch]) {
+      const v = DEVA_VOWEL[ch];
+      const prev = out[out.length - 1];
+      // y-glide: ए/ऐ after i or a -> ye: दिए -> diye, गए -> gaye
+      // (but हुए -> hue: no glide after u).
+      if ((ch === "ए" || ch === "ऐ") && prev && (prev === "i" || prev === "a")) out += "y" + v;
+      else out += v;
+      i++; continue;
+    }
+    if (DEVA_CONS[ch]) {
+      wordConsCount++;
+      let base = DEVA_CONS[ch];
+      let j = i + 1;
+      if (text[j] === DEVA_NUKTA_CH && DEVA_NUKTA[ch]) { base = DEVA_NUKTA[ch]; j++; }
+      const next = text[j];
+      if (next === DEVA_HALANT) { out += base; i = j + 1; continue; }
+      if (next && DEVA_MATRA[next] !== undefined) { out += base + DEVA_MATRA[next]; i = j + 1; continue; }
+      // Inherent 'a': dropped at end of a word (schwa deletion: खान -> khan),
+      // and dropped mid-word when the next consonant carries a vowel
+      // (लड़की -> ladki, दुकानदार -> dukandar).
+      if (!isDeva(next)) { out += base; i = j; continue; }
+      if (wordConsCount > 1) {
+        let k = j;
+        if (text[k + 1] === DEVA_NUKTA_CH && DEVA_NUKTA[text[k]]) { k++; }
+        const after = text[k + 1];
+        if (after && DEVA_MATRA[after] !== undefined) { out += base; i = j; continue; }
+        if (DEVA_VOWEL[text[k]]) { out += base; i = j; continue; }
+      }
+      out += base + "a"; i = j; continue;
+    }
+    if (DEVA_MATRA[ch] !== undefined) { out += DEVA_MATRA[ch]; i++; continue; }
+    out += ch; i++;
+  }
+  return out;
+}
+
+/**
+ * Entry text for display: site language English -> Hinglish (Roman),
+ * site language Hindi -> as stored (Devanagari). English text passes
+ * through unchanged in both.
+ */
+export function displayText(text: string, lang: "en" | "hi"): string {
+  return lang === "en" ? toRoman(text) : text;
+}
+
 /**
  * Wire an input/textarea so that, while `enabled`, the word just finished
  * (a space typed right after it) is converted to Devanagari in place, and

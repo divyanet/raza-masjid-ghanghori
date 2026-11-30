@@ -111,10 +111,13 @@ export function toRoman(text: string): string {
 /**
  * Entry text for display: site language English -> Hinglish (Roman),
  * site language Hindi -> as stored (Devanagari). English text passes
- * through unchanged in both.
+ * through unchanged in both. The Roman output is title-cased so names
+ * read naturally ("sallu khan ne diye" -> "Sallu Khan Ne Diye").
  */
 export function displayText(text: string, lang: "en" | "hi"): string {
-  return lang === "en" ? toRoman(text) : text;
+  if (lang !== "en") return text;
+  const roman = toRoman(text);
+  return roman.replace(/(^|[\s/()\-–—])(\w)/g, (_, p, c) => p + c.toUpperCase());
 }
 
 /**

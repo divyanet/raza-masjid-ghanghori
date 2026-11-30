@@ -9,6 +9,7 @@ import { buildLedger, formatMonthKey, formatShortDate, type LedgerEntry } from "
 import { t } from "../../lib/i18n";
 import { exportLedgerImage, exportLedgerPdf, type LedgerExportData } from "../../lib/ledger-export";
 import { useStore } from "../../lib/store";
+import { transliterateText, useHinglishField } from "../../lib/transliterate";
 import { EXPENSE_CATEGORIES, inr } from "../../lib/types";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -48,6 +49,22 @@ export default function LedgerPage() {
   const [form, setForm] = useState<EntryForm>(blankForm("donation"));
   const [editing, setEditing] = useState<{ kind: Kind; id: number } | null>(null);
   const [editForm, setEditForm] = useState<EntryForm>(blankForm("donation"));
+
+  // Hinglish → हिंदी: same toggle as /admin, shared via localStorage
+  // (rm-hinglish), so the choice stays in sync across both pages.
+  const [hinglish, setHinglish] = useState<boolean>(() => {
+    try { return localStorage.getItem("rm-hinglish") !== "0"; } catch { return true; }
+  });
+  const toggleHinglish = (v: boolean) => {
+    setHinglish(v);
+    try { localStorage.setItem("rm-hinglish", v ? "1" : "0"); } catch { /* ignore */ }
+  };
+  const addLabel = useHinglishField(form.label, (v) => setForm((f) => ({ ...f, label: v })), hinglish);
+  const addNote = useHinglishField(form.note, (v) => setForm((f) => ({ ...f, note: v })), hinglish);
+  const editLabel = useHinglishField(editForm.label, (v) => setEditForm((f) => ({ ...f, label: v })), hinglish);
+  async function toHindi(text: string) {
+    return hinglish ? transliterateText(text) : text;
+  }
   const [exported, setExported] = useState<{ kind: "image" | "pdf"; url: string; filename: string; blob: Blob; canShare: boolean } | null>(null);
 
   useEffect(() => { setAuthed(isLoggedIn()); }, []);
@@ -168,9 +185,9 @@ export default function LedgerPage() {
     setBusy(true);
     try {
       if (form.kind === "donation") {
-        await addDonation({ donor_name: form.label.trim(), amount, date: form.date, method: form.detail, note: form.note });
+        await addDonation({ donor_name: (await toHindi(form.label)).trim(), amount, date: form.date, method: form.detail, note: await toHindi(form.note) });
       } else {
-        await addExpense({ title: form.label.trim(), category: form.detail, amount, date: form.date, note: form.note });
+        await addExpense({ title: (await toHindi(form.label)).trim(), category: form.detail, amount, date: form.date, note: await toHindi(form.note) });
       }
       setForm(blankForm(form.kind));
       setOk(t(lang, "entrySaved"));
@@ -193,9 +210,9 @@ export default function LedgerPage() {
     setBusy(true);
     try {
       if (editing.kind === "donation") {
-        await updateDonation(editing.id, { donor_name: editForm.label.trim(), amount, date: editForm.date, method: editForm.detail, note: editForm.note });
+        await updateDonation(editing.id, { donor_name: (await toHindi(editForm.label)).trim(), amount, date: editForm.date, method: editForm.detail, note: await toHindi(editForm.note) });
       } else {
-        await updateExpense(editing.id, { title: editForm.label.trim(), category: editForm.detail, amount, date: editForm.date, note: editForm.note });
+        await updateExpense(editing.id, { title: (await toHindi(editForm.label)).trim(), category: editForm.detail, amount, date: editForm.date, note: await toHindi(editForm.note) });
       }
       setEditing(null);
       setOk(t(lang, "entrySaved"));
@@ -244,6 +261,10 @@ export default function LedgerPage() {
       {authed && (
         <div className="card no-print">
           <h3>{t(lang, "addEntry")}</h3>
+          <label className="hinglish-toggle">
+            <input type="checkbox" checked={hinglish} onChange={(e) => toggleHinglish(e.target.checked)} />
+            <span><strong>Hinglish → हिंदी</strong> — Roman me type karo, entry Hindi me save hogi. English likhna ho to band kar do.</span>
+          </label>
           <form onSubmit={submitAdd}>
             <div className="form-row">
               <div>
@@ -261,7 +282,7 @@ export default function LedgerPage() {
               </div>
               <div>
                 <label>{form.kind === "donation" ? t(lang, "donorName") : t(lang, "title")}</label>
-                <input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} required />
+                <input value={form.label} onChange={addLabel.onChange} onBlur={addLabel.onBlur} required />
               </div>
               <div>
                 <label>{t(lang, "amount")} (₹)</label>
@@ -285,7 +306,7 @@ export default function LedgerPage() {
               </div>
               <div>
                 <label>{t(lang, "note")}</label>
-                <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+                <input value={form.note} onChange={addNote.onChange} onBlur={addNote.onBlur} />
               </div>
             </div>
             <button className="btn" type="submit" disabled={busy}>{t(lang, "save")}</button>
@@ -372,7 +393,7 @@ export default function LedgerPage() {
                     <td>—</td>
                     <td><input type="date" value={editForm.date} onChange={(ev) => setEditForm({ ...editForm, date: ev.target.value })} required /></td>
                     <td>
-                      <input value={editForm.label} onChange={(ev) => setEditForm({ ...editForm, label: ev.target.value })} required />
+                      <input value={editForm.label} onChange={editLabel.onChange} onBlur={editLabel.onBlur} required />
                       {editForm.kind === "donation" ? (
                         <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })} style={{ marginTop: 6 }}>
                           <option>Cash</option><option>UPI</option><option>Bank</option>
@@ -471,7 +492,7 @@ export default function LedgerPage() {
                   </div>
                 </div>
                 <label>{editForm.kind === "donation" ? t(lang, "donorName") : t(lang, "title")}</label>
-                <input value={editForm.label} onChange={(ev) => setEditForm({ ...editForm, label: ev.target.value })} required />
+                <input value={editForm.label} onChange={editLabel.onChange} onBlur={editLabel.onBlur} required />
                 <label>{editForm.kind === "donation" ? t(lang, "method") : t(lang, "category")}</label>
                 {editForm.kind === "donation" ? (
                   <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })}>

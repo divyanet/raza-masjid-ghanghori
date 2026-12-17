@@ -8,9 +8,10 @@ import { t } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { displayText } from "../../lib/transliterate";
 import LedgerCards from "../../components/LedgerCards";
+import LoadingHisaab from "../../components/LoadingHisaab";
 
 export default function HisaabPage() {
-  const { lang, data } = useStore();
+  const { lang, data, ready } = useStore();
   // Har ledger ka hisaab alag: /hisaab?id=2
   const [selectedLedgerId, setSelectedLedgerId] = useState(1);
   useEffect(() => {
@@ -36,8 +37,9 @@ export default function HisaabPage() {
     <>
       <p className="eyebrow">{t(lang, "hisaabEyebrow")}</p>
       <h1>{t(lang, "hisaabTitle")}</h1>
-      <p className="muted">{t(lang, "hisaabTagline")} • {t(lang, "allLedgersTotal")}: {inr(allTot.balance)}</p>
+      <p className="muted">{t(lang, "hisaabTagline")}{ready ? <> • {t(lang, "allLedgersTotal")}: {inr(allTot.balance)}</> : null}</p>
 
+      {!ready ? <LoadingHisaab /> : (<>
       <LedgerCards data={data} lang={lang} selectedId={currentLedger.id} onSelect={selectLedger} />
 
       <h2>{displayText(currentLedger.title, lang)}</h2>
@@ -99,6 +101,7 @@ export default function HisaabPage() {
           {displayText(g.label, lang)} {t(lang, "jama")}: {g.amounts.map((a) => inr(a)).join(" + ")} = {inr(g.amount)}
         </p>
       ))}
+    </>)}
     </>
   );
 }

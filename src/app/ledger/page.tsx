@@ -7,6 +7,7 @@ import {
 } from "../../lib/api";
 import { buildLedger, formatMonthKey, formatShortDate, ledgerData, type LedgerEntry } from "../../lib/data";
 import LedgerCards from "../../components/LedgerCards";
+import LoadingHisaab from "../../components/LoadingHisaab";
 import { t } from "../../lib/i18n";
 import { exportLedgerImage, exportLedgerPdf, type LedgerExportData } from "../../lib/ledger-export";
 import { useStore } from "../../lib/store";
@@ -40,7 +41,7 @@ function csvCell(v: string | number): string {
 const fmtNum = (n: number) => n.toLocaleString("en-IN");
 
 export default function LedgerPage() {
-  const { lang, data, refresh } = useStore();
+  const { lang, data, refresh, ready } = useStore();
   const [authed, setAuthed] = useState(false);
   const [monthFilter, setMonthFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | Kind>("all");
@@ -320,11 +321,13 @@ export default function LedgerPage() {
       <h2 className="no-print">{t(lang, "ledgerPages")}</h2>
       <p className="muted no-print">{t(lang, "ledgerHelp")}</p>
 
+      {!ready ? <LoadingHisaab /> : (<>
       <LedgerCards data={data} lang={lang} selectedId={currentLedger.id} onSelect={selectLedger} />
 
       <h2 className="no-print">{displayText(currentLedger.title, lang)}</h2>
       {currentLedger.description ? <p className="muted no-print">{displayText(currentLedger.description, lang)}</p> : null}
       <p className="muted no-print">{sub}</p>
+      </>)}
 
       {error && <p className="error no-print">{error}</p>}
       {ok && <p className="success no-print">{ok}</p>}
@@ -421,6 +424,7 @@ export default function LedgerPage() {
         </div>
       )}
 
+      {ready && (<>
       <div className="no-print" style={{ marginBottom: 16 }}>
         <div className="filter-row">
           <div>
@@ -658,6 +662,7 @@ export default function LedgerPage() {
           </>
         )}
       </div>
+    </>)}
     </>
   );
 }

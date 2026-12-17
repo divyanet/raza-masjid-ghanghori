@@ -80,6 +80,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     selectLedger: "Select Ledger", allLedgersTotal: "All ledgers total",
     ledgerNamePlaceholder: "e.g. Generator Fund / Madrasa Chanda",
     cannotDeleteLedger: "Sirf khaali ledger delete hota hai. Pehle uski entries delete karo.",
+    loadingHisaab: "Hisaab load ho raha hai…",
+    loadError: "Hisaab load nahi ho paya. Internet check karke dobara try karo.",
+    retry: "Dobara Try Karo",
   },
   hi: {
     home: "होम", hisaab: "हिसाब", admin: "एडमिन",
@@ -155,6 +158,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     selectLedger: "बही-खाता चुनें", allLedgersTotal: "सभी बही-खातों का कुल",
     ledgerNamePlaceholder: "जैसे Generator Fund / Madrasa Chanda",
     cannotDeleteLedger: "सिर्फ़ खाली बही-खाता हटता है। पहले उसकी एंट्री हटाएँ।",
+    loadingHisaab: "हिसाब लोड हो रहा है…",
+    loadError: "हिसाब लोड नहीं हो पाया। इंटरनेट देखकर दोबारा कोशिश करें।",
+    retry: "दोबारा कोशिश करें",
   },
 };
 

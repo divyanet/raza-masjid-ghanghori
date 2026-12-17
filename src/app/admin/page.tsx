@@ -7,6 +7,7 @@ import {
   saveSettings, updateAnnouncement, updateDonation, updateExpense, updateLedger,
 } from "../../lib/api";
 import LedgerCards from "../../components/LedgerCards";
+import LoadingHisaab from "../../components/LoadingHisaab";
 import { inr } from "../../lib/types";
 import { t } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
@@ -16,7 +17,7 @@ import { useHinglishField, displayText } from "../../lib/transliterate";
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function AdminPage() {
-  const { lang, data, refresh } = useStore();
+  const { lang, data, refresh, ready } = useStore();
   const [authed, setAuthed] = useState(false);
   const [tab, setTab] = useState<"dashboard" | "settings">("dashboard");
   const [error, setError] = useState("");
@@ -212,7 +213,7 @@ export default function AdminPage() {
         <>
           <h2>{t(lang, "ledgerPages")}</h2>
           <p className="muted">{t(lang, "ledgerHelp")}</p>
-          <LedgerCards data={data} lang={lang} selectedId={currentLedger.id} onSelect={selectLedger} />
+          {ready ? <LedgerCards data={data} lang={lang} selectedId={currentLedger.id} onSelect={selectLedger} /> : <LoadingHisaab />}
           <div className="card">
             <h3>{t(lang, "newLedger")}</h3>
             <form onSubmit={submitNewLedger}>
@@ -297,6 +298,7 @@ export default function AdminPage() {
             </form>
           </div>
 
+          {!ready ? <LoadingHisaab /> : (<>
           <h2>{t(lang, "chandaList")} — {displayText(currentLedger.title, lang)}</h2>
           <div className="card table-wrap">
             <table>
@@ -343,6 +345,7 @@ export default function AdminPage() {
               </p>
             </div>
           ))}
+          </>)}
         </>
       )}
 

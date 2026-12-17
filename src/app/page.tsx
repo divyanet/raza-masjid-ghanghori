@@ -12,6 +12,7 @@ import type { Settings } from "../lib/types";
 import { displayText } from "../lib/transliterate";
 import StarMark from "../components/StarMark";
 import LedgerCards from "../components/LedgerCards";
+import LoadingHisaab from "../components/LoadingHisaab";
 
 const PRAYERS = [
   ["fajr", "fajr"],
@@ -31,7 +32,7 @@ function formatTime(hhmm: string): string {
 }
 
 export default function HomePage() {
-  const { lang, data } = useStore();
+  const { lang, data, ready } = useStore();
   const s = data.settings;
   const tot = totals(data);
   const [now, setNow] = useState(() => new Date());
@@ -104,19 +105,19 @@ export default function HomePage() {
         <p className="eyebrow">{t(lang, "hisaabEyebrow")}</p>
         <div className="totals-band">
           <div className="totals-grid">
-            <div className="totals-item totals-jama"><small>{t(lang, "totalJamaChanda")}</small><strong>{inr(tot.totalDonations)}</strong></div>
-            <div className="totals-item totals-kharcha"><small>{t(lang, "totalKharcha")}</small><strong>{inr(tot.totalExpenses)}</strong></div>
-            <div className="totals-item totals-balance"><small>{t(lang, "balanceShesh")}</small><strong>{inr(tot.balance)}</strong></div>
+            <div className="totals-item totals-jama"><small>{t(lang, "totalJamaChanda")}</small><strong>{ready ? inr(tot.totalDonations) : "…"}</strong></div>
+            <div className="totals-item totals-kharcha"><small>{t(lang, "totalKharcha")}</small><strong>{ready ? inr(tot.totalExpenses) : "…"}</strong></div>
+            <div className="totals-item totals-balance"><small>{t(lang, "balanceShesh")}</small><strong>{ready ? inr(tot.balance) : "…"}</strong></div>
           </div>
           <div className="totals-link"><Link href="/hisaab">{t(lang, "viewHisaab")} →</Link></div>
         </div>
-        <p className="note-strip" style={{ marginTop: 12 }}>{ledgerNote}</p>
+        {ready && <p className="note-strip" style={{ marginTop: 12 }}>{ledgerNote}</p>}
       </section>
 
       <section className="home-section">
         <p className="eyebrow">{t(lang, "ledgerEyebrow")}</p>
         <h2>{t(lang, "ledgerPages")}</h2>
-        <LedgerCards data={data} lang={lang} hrefBase="/ledger" />
+        {ready ? <LedgerCards data={data} lang={lang} hrefBase="/ledger" /> : <LoadingHisaab />}
       </section>
 
       <section className="home-section">
@@ -132,8 +133,8 @@ export default function HomePage() {
       {isFriday && (
         <section className="home-section">
           <h2>{t(lang, "announcements")}</h2>
-          {data.announcements.length === 0 && <p className="muted">{t(lang, "noAnnouncements")}</p>}
-          {data.announcements.map((a) => (
+          {ready && data.announcements.length === 0 && <p className="muted">{t(lang, "noAnnouncements")}</p>}
+          {ready && data.announcements.map((a) => (
             <article className="announcement" key={a.id}>
               <h3>{displayText(a.title, lang)}</h3>
               <p>{displayText(a.body, lang)}</p>

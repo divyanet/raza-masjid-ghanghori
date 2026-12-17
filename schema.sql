@@ -17,8 +17,18 @@ CREATE TABLE IF NOT EXISTS settings (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Har ledger ek alag page hai (WordPress page jaisa); naam editable hai.
+CREATE TABLE IF NOT EXISTS ledgers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS donations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ledger_id INTEGER NOT NULL DEFAULT 1 REFERENCES ledgers(id),
   donor_name TEXT NOT NULL DEFAULT 'Anonymous',
   amount INTEGER NOT NULL CHECK (amount > 0),
   date TEXT NOT NULL,
@@ -29,6 +39,7 @@ CREATE TABLE IF NOT EXISTS donations (
 
 CREATE TABLE IF NOT EXISTS expenses (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ledger_id INTEGER NOT NULL DEFAULT 1 REFERENCES ledgers(id),
   title TEXT NOT NULL,
   category TEXT NOT NULL DEFAULT 'Misc',
   amount INTEGER NOT NULL CHECK (amount > 0),
@@ -54,5 +65,7 @@ CREATE TABLE IF NOT EXISTS admins (
 );
 
 CREATE INDEX IF NOT EXISTS idx_donations_date ON donations(date);
+CREATE INDEX IF NOT EXISTS idx_donations_ledger ON donations(ledger_id);
+CREATE INDEX IF NOT EXISTS idx_expenses_ledger ON expenses(ledger_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(date);
 CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);

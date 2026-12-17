@@ -8,6 +8,8 @@
  *   DELETE /api/donations/:id          (admin)
  *   GET/POST/PUT/DELETE /api/expenses  (same pattern)
  *   GET/POST/PUT/DELETE /api/announcements (same pattern)
+ *   GET/POST/PUT/DELETE /api/ledgers  (har ledger ek alag page; naam editable)
+ *   Donations/expenses carry ledger_id (default 1 = Main Ledger).
  *   GET  /api/admin/status             -> { setup_needed: bool }
  *   POST /api/admin/setup              { username, password } — only when no admin exists
  *   POST /api/admin/login              { username, password } -> { token }
@@ -78,6 +80,11 @@ async function readBody(req) {
 function validAmount(n) { return Number.isInteger(n) && n > 0 && n <= 100000000; }
 function validDate(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s); }
 function validTime(s) { return typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
+async function validLedgerId(env, v) {
+  const id = Number.isInteger(v) && v > 0 ? v : 1;
+  const row = await env.DB.prepare("SELECT id FROM ledgers WHERE id = ?").bind(id).first();
+  return row ? id : null;
+}
 
 export default {
   async fetch(req, env) {
@@ -140,6 +147,46 @@ export default {
         return json({ ok: true });
       }
 
+      // ---- Ledgers: har naye chanda project ka alag ledger page ----
+      const lm = path.match(/^\/api\/ledgers(?:\/(\d+))?$/);
+      if (lm) {
+        const id = lm[1] ? parseInt(lm[1], 10) : null;
+        if (req.method === "GET" && !id) {
+          const rows = await env.DB.prepare("SELECT * FROM ledgers ORDER BY id ASC").all();
+          return json(rows.results || []);
+        }
+        if (!(await requireAdmin(env, req))) return err("Login zaroori hai", 401);
+        const b = await readBody(req);
+        if (req.method === "POST") {
+          const title = typeof b.title === "string" ? b.title.trim() : "";
+          if (!title) return err("Ledger ka naam dein", 400);
+          if (title.length > 120) return err("Ledger ka naam bahut lamba hai", 400);
+          const r = await env.DB.prepare("INSERT INTO ledgers (title, description) VALUES (?, ?)")
+            .bind(title, String(b.description || "").slice(0, 500)).run();
+          return json({ ok: true, id: r.meta.last_row_id }, 201);
+        }
+        if (req.method === "PUT" && id) {
+          const title = typeof b.title === "string" ? b.title.trim() : "";
+          if (!title) return err("Ledger ka naam dein", 400);
+          if (title.length > 120) return err("Ledger ka naam bahut lamba hai", 400);
+          const cur = await env.DB.prepare("SELECT id FROM ledgers WHERE id = ?").bind(id).first();
+          if (!cur) return err("Ledger nahi mila", 404);
+          await env.DB.prepare("UPDATE ledgers SET title=?, description=?, updated_at=datetime('now') WHERE id=?")
+            .bind(title, String(b.description || "").slice(0, 500), id).run();
+          return json({ ok: true });
+        }
+        if (req.method === "DELETE" && id) {
+          if (id === 1) return err("Main Ledger delete nahi ho sakta", 400);
+          const used = await env.DB.prepare(
+            "SELECT (SELECT COUNT(*) FROM donations WHERE ledger_id=?) + (SELECT COUNT(*) FROM expenses WHERE ledger_id=?) AS c")
+            .bind(id, id).first();
+          if ((used?.c || 0) > 0) return err("Is ledger me entries hain. Pehle entries delete ya dusre ledger me move karo.", 400);
+          await env.DB.prepare("DELETE FROM ledgers WHERE id = ?").bind(id).run();
+          return json({ ok: true });
+        }
+        return err("Method not allowed", 405);
+      }
+
       // ---- Generic CRUD for donations / expenses / announcements ----
       const m = path.match(/^\/api\/(donations|expenses|announcements)(?:\/(\d+))?$/);
       if (m) {
@@ -147,6 +194,11 @@ export default {
         const id = m[2] ? parseInt(m[2], 10) : null;
 
         if (req.method === "GET" && !id) {
+          const ledgerId = parseInt(url.searchParams.get("ledger_id") || "", 10);
+          if ((table === "donations" || table === "expenses") && ledgerId > 0) {
+            const rows = await env.DB.prepare(`SELECT * FROM ${table} WHERE ledger_id = ? ORDER BY date DESC, id DESC`).bind(ledgerId).all();
+            return json(rows.results || []);
+          }
           const rows = await env.DB.prepare(`SELECT * FROM ${table} ORDER BY date DESC, id DESC`).all();
           return json(rows.results || []);
         }
@@ -158,18 +210,22 @@ export default {
           if (table === "donations") {
             if (!validAmount(b.amount)) return err("Amount sahi dein (₹1 ya zyada)", 400);
             if (!validDate(b.date)) return err("Date YYYY-MM-DD format me dein", 400);
+            const ledgerId = await validLedgerId(env, b.ledger_id);
+            if (!ledgerId) return err("Ledger nahi mila", 400);
             const r = await env.DB.prepare(
-              "INSERT INTO donations (donor_name, amount, date, method, note) VALUES (?, ?, ?, ?, ?)")
-              .bind(b.donor_name || "Anonymous", b.amount, b.date, b.method || "Cash", b.note || "").run();
+              "INSERT INTO donations (ledger_id, donor_name, amount, date, method, note) VALUES (?, ?, ?, ?, ?, ?)")
+              .bind(ledgerId, b.donor_name || "Anonymous", b.amount, b.date, b.method || "Cash", b.note || "").run();
             return json({ ok: true, id: r.meta.last_row_id }, 201);
           }
           if (table === "expenses") {
             if (!b.title) return err("Kharcha ka title dein", 400);
             if (!validAmount(b.amount)) return err("Amount sahi dein", 400);
             if (!validDate(b.date)) return err("Date YYYY-MM-DD format me dein", 400);
+            const ledgerId = await validLedgerId(env, b.ledger_id);
+            if (!ledgerId) return err("Ledger nahi mila", 400);
             const r = await env.DB.prepare(
-              "INSERT INTO expenses (title, category, amount, date, note) VALUES (?, ?, ?, ?, ?)")
-              .bind(b.title, b.category || "Misc", b.amount, b.date, b.note || "").run();
+              "INSERT INTO expenses (ledger_id, title, category, amount, date, note) VALUES (?, ?, ?, ?, ?, ?)")
+              .bind(ledgerId, b.title, b.category || "Misc", b.amount, b.date, b.note || "").run();
             return json({ ok: true, id: r.meta.last_row_id }, 201);
           }
           if (!b.title) return err("Title dein", 400);
@@ -182,12 +238,16 @@ export default {
         if (req.method === "PUT" && id) {
           if (table === "donations") {
             if (!validAmount(b.amount)) return err("Amount sahi dein", 400);
-            await env.DB.prepare("UPDATE donations SET donor_name=?, amount=?, date=?, method=?, note=? WHERE id=?")
-              .bind(b.donor_name || "Anonymous", b.amount, b.date, b.method || "Cash", b.note || "", id).run();
+            const ledgerId = await validLedgerId(env, b.ledger_id);
+            if (!ledgerId) return err("Ledger nahi mila", 400);
+            await env.DB.prepare("UPDATE donations SET ledger_id=?, donor_name=?, amount=?, date=?, method=?, note=? WHERE id=?")
+              .bind(ledgerId, b.donor_name || "Anonymous", b.amount, b.date, b.method || "Cash", b.note || "", id).run();
           } else if (table === "expenses") {
             if (!b.title || !validAmount(b.amount)) return err("Title aur amount sahi dein", 400);
-            await env.DB.prepare("UPDATE expenses SET title=?, category=?, amount=?, date=?, note=? WHERE id=?")
-              .bind(b.title, b.category || "Misc", b.amount, b.date, b.note || "", id).run();
+            const ledgerId = await validLedgerId(env, b.ledger_id);
+            if (!ledgerId) return err("Ledger nahi mila", 400);
+            await env.DB.prepare("UPDATE expenses SET ledger_id=?, title=?, category=?, amount=?, date=?, note=? WHERE id=?")
+              .bind(ledgerId, b.title, b.category || "Misc", b.amount, b.date, b.note || "", id).run();
           } else {
             if (!b.title) return err("Title dein", 400);
             await env.DB.prepare("UPDATE announcements SET title=?, body=?, date=? WHERE id=?")

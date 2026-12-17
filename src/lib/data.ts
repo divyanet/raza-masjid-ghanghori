@@ -20,19 +20,22 @@ export const SEED_DATA: MasjidData = {
     isha: "19:45",
     jumuah: "13:45",
   },
+  ledgers: [
+    { id: 1, title: "Main Ledger", description: "Masjid ka main chanda-kharcha hisaab" },
+  ],
   donations: [
-    { id: 1, donor_name: "Juma", amount: 3120, date: "2026-10-30", method: "Cash", note: "" },
-    { id: 2, donor_name: "Sallu Khan ne Diye", amount: 12600, date: "2026-11-06", method: "Cash", note: "Pichli Dhadi Ke" },
-    { id: 3, donor_name: "Juma", amount: 2970, date: "2026-11-06", method: "Cash", note: "" },
-    { id: 4, donor_name: "Juma", amount: 3180, date: "2026-11-13", method: "Cash", note: "" },
-    { id: 5, donor_name: "Juma", amount: 3680, date: "2026-11-20", method: "Cash", note: "" },
-    { id: 6, donor_name: "Juma", amount: 2750, date: "2026-11-27", method: "Cash", note: "" },
-    { id: 7, donor_name: "Nikah", amount: 4000, date: "2026-11-27", method: "Cash", note: "Maiser Dukandar Ladki" },
-    { id: 8, donor_name: "Sally Khan Ne Diye", amount: 144581, date: "2026-11-27", method: "Cash", note: "" },
+    { id: 1, ledger_id: 1, donor_name: "Juma", amount: 3120, date: "2026-10-30", method: "Cash", note: "" },
+    { id: 2, ledger_id: 1, donor_name: "Sallu Khan ne Diye", amount: 12600, date: "2026-11-06", method: "Cash", note: "Pichli Dhadi Ke" },
+    { id: 3, ledger_id: 1, donor_name: "Juma", amount: 2970, date: "2026-11-06", method: "Cash", note: "" },
+    { id: 4, ledger_id: 1, donor_name: "Juma", amount: 3180, date: "2026-11-13", method: "Cash", note: "" },
+    { id: 5, ledger_id: 1, donor_name: "Juma", amount: 3680, date: "2026-11-20", method: "Cash", note: "" },
+    { id: 6, ledger_id: 1, donor_name: "Juma", amount: 2750, date: "2026-11-27", method: "Cash", note: "" },
+    { id: 7, ledger_id: 1, donor_name: "Nikah", amount: 4000, date: "2026-11-27", method: "Cash", note: "Maiser Dukandar Ladki" },
+    { id: 8, ledger_id: 1, donor_name: "Sally Khan Ne Diye", amount: 144581, date: "2026-11-27", method: "Cash", note: "" },
   ],
   expenses: [
-    { id: 1, title: "Generator Shade", category: "Construction", amount: 6500, date: "2026-11-27", note: "जनरेटर की छत और जीने की रेलिंग" },
-    { id: 2, title: "Notice White Board", category: "Construction", amount: 500, date: "2026-11-27", note: "" },
+    { id: 1, ledger_id: 1, title: "Generator Shade", category: "Construction", amount: 6500, date: "2026-11-27", note: "जनरेटर की छत और जीने की रेलिंग" },
+    { id: 2, ledger_id: 1, title: "Notice White Board", category: "Construction", amount: 500, date: "2026-11-27", note: "" },
   ],
   announcements: [
     { id: 1, title: "Jumuah Namaz", body: "Aaj Jumuah hai — namaz 1:45 PM par hai. Waqt par aayein.", date: "2026-11-27" },
@@ -44,6 +47,23 @@ export function totals(data: MasjidData) {
   const totalDonations = data.donations.reduce((s, d) => s + d.amount, 0);
   const totalExpenses = data.expenses.reduce((s, e) => s + e.amount, 0);
   return { totalDonations, totalExpenses, balance: totalDonations - totalExpenses };
+}
+
+// One ledger book (WordPress page/post jaisa): har naye chanda project ka
+// apna alag ledger. Entries ledger_id se bandhi hoti hain; purani entries
+// sab Main Ledger (id 1) me hain.
+export const DEFAULT_LEDGER_ID = 1;
+
+export function ledgerData(data: MasjidData, ledgerId: number): MasjidData {
+  return {
+    ...data,
+    donations: data.donations.filter((d) => (d.ledger_id || DEFAULT_LEDGER_ID) === ledgerId),
+    expenses: data.expenses.filter((e) => (e.ledger_id || DEFAULT_LEDGER_ID) === ledgerId),
+  };
+}
+
+export function ledgerTotals(data: MasjidData, ledgerId: number) {
+  return totals(ledgerData(data, ledgerId));
 }
 
 export function categoryBreakdown(expenses: MasjidData["expenses"]) {
@@ -76,6 +96,7 @@ export function monthTotals(donations: MasjidData["donations"], expenses: Masjid
 export interface LedgerEntry {
   kind: "donation" | "expense";
   id: number;
+  ledger_id: number;
   date: string;
   label: string;
   detail: string; // donation method (Cash/UPI/Bank) or expense category
@@ -87,11 +108,11 @@ export interface LedgerEntry {
 export function buildLedger(data: MasjidData): LedgerEntry[] {
   const rows: Omit<LedgerEntry, "balanceAfter">[] = [
     ...data.donations.map((d) => ({
-      kind: "donation" as const, id: d.id, date: d.date, label: d.donor_name,
+      kind: "donation" as const, id: d.id, ledger_id: d.ledger_id || 1, date: d.date, label: d.donor_name,
       detail: d.method, amount: d.amount, note: d.note,
     })),
     ...data.expenses.map((e) => ({
-      kind: "expense" as const, id: e.id, date: e.date, label: e.title,
+      kind: "expense" as const, id: e.id, ledger_id: e.ledger_id || 1, date: e.date, label: e.title,
       detail: e.category, amount: e.amount, note: e.note,
     })),
   ];

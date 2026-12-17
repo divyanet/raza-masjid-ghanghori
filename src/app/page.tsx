@@ -11,6 +11,7 @@ import { inr } from "../lib/types";
 import type { Settings } from "../lib/types";
 import { displayText } from "../lib/transliterate";
 import StarMark from "../components/StarMark";
+import LedgerCards from "../components/LedgerCards";
 
 const PRAYERS = [
   ["fajr", "fajr"],
@@ -110,6 +111,12 @@ export default function HomePage() {
           <div className="totals-link"><Link href="/hisaab">{t(lang, "viewHisaab")} →</Link></div>
         </div>
         <p className="note-strip" style={{ marginTop: 12 }}>{ledgerNote}</p>
+      </section>
+
+      <section className="home-section">
+        <p className="eyebrow">{t(lang, "ledgerEyebrow")}</p>
+        <h2>{t(lang, "ledgerPages")}</h2>
+        <LedgerCards data={data} lang={lang} hrefBase="/ledger" />
       </section>
 
       <section className="home-section">

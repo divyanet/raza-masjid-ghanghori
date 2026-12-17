@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  addDonation, addExpense, deleteDonation, deleteExpense, isLoggedIn,
-  updateDonation, updateExpense,
+  addDonation, addExpense, addLedger, deleteDonation, deleteExpense, deleteLedger,
+  isLoggedIn, updateDonation, updateExpense, updateLedger,
 } from "../../lib/api";
-import { buildLedger, formatMonthKey, formatShortDate, type LedgerEntry } from "../../lib/data";
+import { buildLedger, formatMonthKey, formatShortDate, ledgerData, type LedgerEntry } from "../../lib/data";
+import LedgerCards from "../../components/LedgerCards";
 import { t } from "../../lib/i18n";
 import { exportLedgerImage, exportLedgerPdf, type LedgerExportData } from "../../lib/ledger-export";
 import { useStore } from "../../lib/store";
@@ -18,6 +19,7 @@ type Kind = "donation" | "expense";
 
 interface EntryForm {
   kind: Kind;
+  ledgerId: number;
   label: string;
   amount: string;
   date: string;
@@ -25,8 +27,8 @@ interface EntryForm {
   note: string;
 }
 
-const blankForm = (kind: Kind): EntryForm => ({
-  kind, label: "", amount: "", date: today(), detail: kind === "donation" ? "Cash" : "Misc", note: "",
+const blankForm = (kind: Kind, ledgerId = 1): EntryForm => ({
+  kind, ledgerId, label: "", amount: "", date: today(), detail: kind === "donation" ? "Cash" : "Misc", note: "",
 });
 
 function csvCell(v: string | number): string {
@@ -48,6 +50,10 @@ export default function LedgerPage() {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<EntryForm>(blankForm("donation"));
   const [editing, setEditing] = useState<{ kind: Kind; id: number } | null>(null);
+  // Har ledger ek alag page hai (WordPress page jaisa): /ledger?id=2
+  const [selectedLedgerId, setSelectedLedgerId] = useState(1);
+  const [newLedger, setNewLedger] = useState({ title: "", description: "" });
+  const [editLedger, setEditLedger] = useState({ title: "", description: "" });
   const [editForm, setEditForm] = useState<EntryForm>(blankForm("donation"));
 
   // Hinglish → हिंदी: same toggle as /admin, shared via localStorage
@@ -62,17 +68,41 @@ export default function LedgerPage() {
   const addLabel = useHinglishField(form.label, (v) => setForm((f) => ({ ...f, label: v })), hinglish);
   const addNote = useHinglishField(form.note, (v) => setForm((f) => ({ ...f, note: v })), hinglish);
   const editLabel = useHinglishField(editForm.label, (v) => setEditForm((f) => ({ ...f, label: v })), hinglish);
+  const newLedgerTitle = useHinglishField(newLedger.title, (v) => setNewLedger((f) => ({ ...f, title: v })), hinglish);
+  const newLedgerDesc = useHinglishField(newLedger.description, (v) => setNewLedger((f) => ({ ...f, description: v })), hinglish);
+  const editLedgerTitle = useHinglishField(editLedger.title, (v) => setEditLedger((f) => ({ ...f, title: v })), hinglish);
+  const editLedgerDesc = useHinglishField(editLedger.description, (v) => setEditLedger((f) => ({ ...f, description: v })), hinglish);
   const [exported, setExported] = useState<{ kind: "image" | "pdf"; url: string; filename: string; blob: Blob; canShare: boolean } | null>(null);
 
-  useEffect(() => { setAuthed(isLoggedIn()); }, []);
+  useEffect(() => {
+    setAuthed(isLoggedIn());
+    const id = parseInt(new URLSearchParams(window.location.search).get("id") || "1", 10);
+    if (id > 0) setSelectedLedgerId(id);
+  }, []);
+
+  const ledgers = useMemo(() => [...(data.ledgers || [])].sort((a, b) => a.id - b.id), [data.ledgers]);
+  const currentLedger = ledgers.find((l) => l.id === selectedLedgerId) || ledgers[0] || { id: 1, title: "Main Ledger", description: "" };
+
+  // Naam edit form current ledger se sync rakho (sirf ledger badalne par).
+  useEffect(() => {
+    setEditLedger({ title: currentLedger.title, description: currentLedger.description || "" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentLedger.id]);
+
+  function selectLedger(id: number) {
+    setSelectedLedgerId(id);
+    setMonthFilter(""); setTypeFilter("all"); setQuery(""); setEditing(null);
+    setForm((f) => blankForm(f.kind, id));
+    try { window.history.replaceState(null, "", `/ledger?id=${id}`); } catch { /* ignore */ }
+  }
 
   // A freshly generated file belongs to the current filter — clear it when the filter changes.
   useEffect(() => {
     if (exported) { URL.revokeObjectURL(exported.url); setExported(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monthFilter, typeFilter, query]);
+  }, [monthFilter, typeFilter, query, selectedLedgerId]);
 
-  const entries = useMemo(() => buildLedger(data), [data]);
+  const entries = useMemo(() => buildLedger(ledgerData(data, currentLedger.id)), [data, currentLedger.id]);
 
   // Traditional ledger order: oldest first, so the running balance grows downward.
   const chronological = useMemo(() => [...entries].reverse(), [entries]);
@@ -87,10 +117,10 @@ export default function LedgerPage() {
     return chronological.filter((e) => {
       if (monthFilter && !e.date.startsWith(monthFilter)) return false;
       if (typeFilter !== "all" && e.kind !== typeFilter) return false;
-      if (q && !(e.label + " " + e.detail + " " + e.note).toLowerCase().includes(q)) return false;
+      if (q && !(e.label + " " + e.detail + " " + e.note + " " + displayText(e.label, lang) + " " + displayText(e.note, lang)).toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [chronological, monthFilter, typeFilter, query]);
+  }, [chronological, monthFilter, typeFilter, query, lang]);
 
   // Opening balance = balance just before the first shown entry (0 when showing all).
   const openingBalance = useMemo(() => {
@@ -125,7 +155,7 @@ export default function LedgerPage() {
       totalJama: fJama,
       totalKharcha: fKharcha,
       closingBalance,
-      masjidName: data.settings.masjid_name,
+      masjidName: currentLedger.id === 1 ? data.settings.masjid_name : displayText(currentLedger.title, lang),
       village: data.settings.village,
       period,
       labels: {
@@ -148,8 +178,9 @@ export default function LedgerPage() {
     setError(""); setBusy(true);
     try {
       const blob = await exportLedgerImage(exportData());
-      const file = new File([blob], "masjid-ledger.png", { type: "image/png" });
-      setExported({ kind: "image", url: URL.createObjectURL(blob), filename: "masjid-ledger.png", blob, canShare: canShareFile(file) });
+      const name = `masjid-ledger-${currentLedger.id}.png`;
+      const file = new File([blob], name, { type: "image/png" });
+      setExported({ kind: "image", url: URL.createObjectURL(blob), filename: name, blob, canShare: canShareFile(file) });
     } catch (err) { fail(err); } finally { setBusy(false); }
   }
 
@@ -157,8 +188,9 @@ export default function LedgerPage() {
     setError(""); setBusy(true);
     try {
       const blob = await exportLedgerPdf(exportData());
-      const file = new File([blob], "masjid-ledger.pdf", { type: "application/pdf" });
-      setExported({ kind: "pdf", url: URL.createObjectURL(blob), filename: "masjid-ledger.pdf", blob, canShare: canShareFile(file) });
+      const name = `masjid-ledger-${currentLedger.id}.pdf`;
+      const file = new File([blob], name, { type: "application/pdf" });
+      setExported({ kind: "pdf", url: URL.createObjectURL(blob), filename: name, blob, canShare: canShareFile(file) });
     } catch (err) { fail(err); } finally { setBusy(false); }
   }
 
@@ -183,11 +215,11 @@ export default function LedgerPage() {
     setBusy(true);
     try {
       if (form.kind === "donation") {
-        await addDonation({ donor_name: form.label.trim(), amount, date: form.date, method: form.detail, note: form.note });
+        await addDonation({ ledger_id: currentLedger.id, donor_name: form.label.trim(), amount, date: form.date, method: form.detail, note: form.note });
       } else {
-        await addExpense({ title: form.label.trim(), category: form.detail, amount, date: form.date, note: form.note });
+        await addExpense({ ledger_id: currentLedger.id, title: form.label.trim(), category: form.detail, amount, date: form.date, note: form.note });
       }
-      setForm(blankForm(form.kind));
+      setForm(blankForm(form.kind, currentLedger.id));
       setOk(t(lang, "entrySaved"));
       await refresh();
     } catch (err) { fail(err); } finally { setBusy(false); }
@@ -195,7 +227,7 @@ export default function LedgerPage() {
 
   function startEdit(entry: LedgerEntry) {
     setEditing({ kind: entry.kind, id: entry.id });
-    setEditForm({ kind: entry.kind, label: entry.label, amount: String(entry.amount), date: entry.date, detail: entry.detail, note: entry.note });
+    setEditForm({ kind: entry.kind, ledgerId: entry.ledger_id, label: entry.label, amount: String(entry.amount), date: entry.date, detail: entry.detail, note: entry.note });
     setError(""); setOk("");
   }
 
@@ -208,9 +240,9 @@ export default function LedgerPage() {
     setBusy(true);
     try {
       if (editing.kind === "donation") {
-        await updateDonation(editing.id, { donor_name: editForm.label.trim(), amount, date: editForm.date, method: editForm.detail, note: editForm.note });
+        await updateDonation(editing.id, { ledger_id: editForm.ledgerId, donor_name: editForm.label.trim(), amount, date: editForm.date, method: editForm.detail, note: editForm.note });
       } else {
-        await updateExpense(editing.id, { title: editForm.label.trim(), category: editForm.detail, amount, date: editForm.date, note: editForm.note });
+        await updateExpense(editing.id, { ledger_id: editForm.ledgerId, title: editForm.label.trim(), category: editForm.detail, amount, date: editForm.date, note: editForm.note });
       }
       setEditing(null);
       setOk(t(lang, "entrySaved"));
@@ -229,17 +261,52 @@ export default function LedgerPage() {
     } catch (err) { fail(err); } finally { setBusy(false); }
   }
 
+  async function submitNewLedger(e: React.FormEvent) {
+    e.preventDefault(); setError(""); setOk("");
+    if (!newLedger.title.trim()) { setError(t(lang, "ledgerName")); return; }
+    setBusy(true);
+    try {
+      const r = await addLedger({ title: newLedger.title.trim(), description: newLedger.description.trim() }) as { id?: number } | null;
+      setNewLedger({ title: "", description: "" });
+      setOk(t(lang, "ledgerSaved"));
+      await refresh();
+      if (r?.id) selectLedger(r.id);
+    } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+
+  async function submitEditLedger(e: React.FormEvent) {
+    e.preventDefault(); setError(""); setOk("");
+    if (!editLedger.title.trim()) { setError(t(lang, "ledgerName")); return; }
+    setBusy(true);
+    try {
+      await updateLedger(currentLedger.id, { title: editLedger.title.trim(), description: editLedger.description.trim() });
+      setOk(t(lang, "ledgerSaved"));
+      await refresh();
+    } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+
+  async function delLedger() {
+    if (!window.confirm(`"${currentLedger.title}" — ${t(lang, "deleteLedger")}? ${t(lang, "cannotDeleteLedger")}`)) return;
+    setBusy(true); setError(""); setOk("");
+    try {
+      await deleteLedger(currentLedger.id);
+      setOk(t(lang, "ledgerDeleted"));
+      selectLedger(1);
+      await refresh();
+    } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+
   function downloadCSV() {
-    const header = ["Date", "Type", "Name / Title", "Method / Category", "Chanda", "Kharcha", "Balance", "Note"];
+    const header = ["Ledger", "Date", "Type", "Name / Title", "Method / Category", "Chanda", "Kharcha", "Balance", "Note"];
     const lines = filtered.map((e) => [
-      e.date, e.kind === "donation" ? "Chanda" : "Kharcha", e.label, e.detail,
+      currentLedger.title, e.date, e.kind === "donation" ? "Chanda" : "Kharcha", e.label, e.detail,
       e.kind === "donation" ? e.amount : "", e.kind === "expense" ? e.amount : "",
       e.balanceAfter, e.note,
     ].map(csvCell).join(","));
     const blob = new Blob([[header.map(csvCell).join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = "masjid-ledger.csv"; a.click();
+    a.href = url; a.download = `masjid-ledger-${currentLedger.id}.csv`; a.click();
     URL.revokeObjectURL(url);
   }
 
@@ -250,7 +317,13 @@ export default function LedgerPage() {
   return (
     <>
       <p className="eyebrow no-print">{t(lang, "ledgerEyebrow")}</p>
-      <h2 className="no-print">{t(lang, "ledger")}</h2>
+      <h2 className="no-print">{t(lang, "ledgerPages")}</h2>
+      <p className="muted no-print">{t(lang, "ledgerHelp")}</p>
+
+      <LedgerCards data={data} lang={lang} selectedId={currentLedger.id} onSelect={selectLedger} />
+
+      <h2 className="no-print">{displayText(currentLedger.title, lang)}</h2>
+      {currentLedger.description ? <p className="muted no-print">{displayText(currentLedger.description, lang)}</p> : null}
       <p className="muted no-print">{sub}</p>
 
       {error && <p className="error no-print">{error}</p>}
@@ -258,7 +331,43 @@ export default function LedgerPage() {
 
       {authed && (
         <div className="card no-print">
-          <h3>{t(lang, "addEntry")}</h3>
+          <h3>{t(lang, "newLedger")}</h3>
+          <form onSubmit={submitNewLedger}>
+            <div className="form-row">
+              <div>
+                <label>{t(lang, "ledgerName")}</label>
+                <input value={newLedger.title} onChange={newLedgerTitle.onChange} onBlur={newLedgerTitle.onBlur} placeholder={t(lang, "ledgerNamePlaceholder")} required />
+              </div>
+              <div>
+                <label>{t(lang, "ledgerDescription")}</label>
+                <input value={newLedger.description} onChange={newLedgerDesc.onChange} onBlur={newLedgerDesc.onBlur} />
+              </div>
+            </div>
+            <button className="btn" type="submit" disabled={busy}>{t(lang, "createLedger")}</button>
+          </form>
+          <h3 style={{ marginTop: 24 }}>{t(lang, "editLedger")} — {displayText(currentLedger.title, lang)}</h3>
+          <form onSubmit={submitEditLedger}>
+            <div className="form-row">
+              <div>
+                <label>{t(lang, "ledgerName")}</label>
+                <input value={editLedger.title} onChange={editLedgerTitle.onChange} onBlur={editLedgerTitle.onBlur} required />
+              </div>
+              <div>
+                <label>{t(lang, "ledgerDescription")}</label>
+                <input value={editLedger.description} onChange={editLedgerDesc.onChange} onBlur={editLedgerDesc.onBlur} />
+              </div>
+            </div>
+            <button className="btn" type="submit" disabled={busy}>{t(lang, "save")}</button>
+            {currentLedger.id !== 1 && (
+              <button className="btn danger" type="button" onClick={delLedger} disabled={busy}>{t(lang, "deleteLedger")}</button>
+            )}
+          </form>
+        </div>
+      )}
+
+      {authed && (
+        <div className="card no-print">
+          <h3>{t(lang, "addEntry")} — {displayText(currentLedger.title, lang)}</h3>
           <label className="hinglish-toggle">
             <input type="checkbox" checked={hinglish} onChange={(e) => toggleHinglish(e.target.checked)} />
             <span><strong>Hinglish → हिंदी</strong> — Roman me type karo, entry Hindi me save hogi. English likhna ho to band kar do.</span>
@@ -271,7 +380,7 @@ export default function LedgerPage() {
                   value={form.kind}
                   onChange={(e) => {
                     const kind = e.target.value as Kind;
-                    setForm({ ...blankForm(kind), label: form.label, amount: form.amount, date: form.date, note: form.note });
+                    setForm({ ...blankForm(kind, currentLedger.id), label: form.label, amount: form.amount, date: form.date, note: form.note });
                   }}
                 >
                   <option value="donation">{t(lang, "jama")}</option>
@@ -356,7 +465,7 @@ export default function LedgerPage() {
 
       <div className="ledger-unit">
         <div className="register-banner">
-          <strong>{data.settings.masjid_name.replace(" Ghanghori", "")} — Village {data.settings.village}</strong>
+          <strong>{currentLedger.id === 1 ? `${data.settings.masjid_name.replace(" Ghanghori", "")} — Village ${data.settings.village}` : `${displayText(currentLedger.title, lang)} — Village ${data.settings.village}`}</strong>
           <span>{t(lang, "registerBannerSub")}</span>
         </div>
         <div className="card table-wrap ledger-wrap">
@@ -461,7 +570,7 @@ export default function LedgerPage() {
       {/* Mobile card view — same entries, no horizontal scroll */}
       <div className="ledger-cards">
         <div className="ledger-card ledger-card-head">
-          <strong>{data.settings.masjid_name.replace(" Ghanghori", "")} — Village {data.settings.village}</strong>
+          <strong>{currentLedger.id === 1 ? `${data.settings.masjid_name.replace(" Ghanghori", "")} — Village ${data.settings.village}` : `${displayText(currentLedger.title, lang)} — Village ${data.settings.village}`}</strong>
           <span>{t(lang, "registerBannerSub")}</span>
         </div>
         {filtered.length === 0 && (

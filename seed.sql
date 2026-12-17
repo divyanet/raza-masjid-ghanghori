@@ -9,6 +9,10 @@ VALUES (1, 'Noori Masjid Ghanghori', 'Ghanghori',
   '', 'Village Ghanghori',
   '05:30', '13:30', '16:45', '18:10', '19:45', '13:45');
 
+-- Main Ledger (id 1): purani saari entries isi me hain.
+INSERT OR IGNORE INTO ledgers (id, title, description)
+VALUES (1, 'Main Ledger', 'Masjid ka main chanda-kharcha hisaab');
+
 -- DONATIONS: 3120 + 12600 + 2970 + 3180 + 3680 + 2750 + 4000 + 144581 = 176881
 -- Labels exactly as on the public copy's Bahi Khata register (2026-11-28).
 INSERT INTO donations (donor_name, amount, date, method, note) VALUES

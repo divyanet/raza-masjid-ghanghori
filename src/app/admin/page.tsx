@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  addAnnouncement, addDonation, addExpense, adminLogin,
-  deleteAnnouncement, deleteDonation, deleteExpense, isLoggedIn, logout,
-  saveSettings, updateAnnouncement, updateDonation, updateExpense,
+  addAnnouncement, addDonation, addExpense, addLedger, adminLogin,
+  deleteAnnouncement, deleteDonation, deleteExpense, deleteLedger, isLoggedIn, logout,
+  saveSettings, updateAnnouncement, updateDonation, updateExpense, updateLedger,
 } from "../../lib/api";
+import LedgerCards from "../../components/LedgerCards";
 import { inr } from "../../lib/types";
 import { t } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
@@ -25,8 +26,11 @@ export default function AdminPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
-  const [dForm, setDForm] = useState({ id: 0, donor_name: "", amount: "", date: today(), method: "Cash", note: "" });
-  const [eForm, setEForm] = useState({ id: 0, title: "", category: "Misc", amount: "", date: today(), note: "" });
+  const [selectedLedgerId, setSelectedLedgerId] = useState(1);
+  const [newLedger, setNewLedger] = useState({ title: "", description: "" });
+  const [editLedger, setEditLedger] = useState({ title: "", description: "" });
+  const [dForm, setDForm] = useState({ id: 0, ledger_id: 1, donor_name: "", amount: "", date: today(), method: "Cash", note: "" });
+  const [eForm, setEForm] = useState({ id: 0, ledger_id: 1, title: "", category: "Misc", amount: "", date: today(), note: "" });
   const [aForm, setAForm] = useState({ id: 0, title: "", body: "", date: today() });
   const [sForm, setSForm] = useState<Settings>(data.settings);
 
@@ -47,6 +51,26 @@ export default function AdminPage() {
   const eNote = useHinglishField(eForm.note, (v) => setEForm((f) => ({ ...f, note: v })), hinglish);
   const aTitle = useHinglishField(aForm.title, (v) => setAForm((f) => ({ ...f, title: v })), hinglish);
   const aBody = useHinglishField(aForm.body, (v) => setAForm((f) => ({ ...f, body: v })), hinglish);
+  const newLedgerTitle = useHinglishField(newLedger.title, (v) => setNewLedger((f) => ({ ...f, title: v })), hinglish);
+  const newLedgerDesc = useHinglishField(newLedger.description, (v) => setNewLedger((f) => ({ ...f, description: v })), hinglish);
+  const editLedgerTitle = useHinglishField(editLedger.title, (v) => setEditLedger((f) => ({ ...f, title: v })), hinglish);
+  const editLedgerDesc = useHinglishField(editLedger.description, (v) => setEditLedger((f) => ({ ...f, description: v })), hinglish);
+
+  const ledgers = useMemo(() => [...(data.ledgers || [])].sort((a, b) => a.id - b.id), [data.ledgers]);
+  const currentLedger = ledgers.find((l) => l.id === selectedLedgerId) || ledgers[0] || { id: 1, title: "Main Ledger", description: "" };
+  const ledgerDonations = data.donations.filter((d) => (d.ledger_id || 1) === currentLedger.id);
+  const ledgerExpenses = data.expenses.filter((e) => (e.ledger_id || 1) === currentLedger.id);
+
+  useEffect(() => {
+    setEditLedger({ title: currentLedger.title, description: currentLedger.description || "" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentLedger.id]);
+
+  function selectLedger(id: number) {
+    setSelectedLedgerId(id);
+    setDForm((f) => (f.id ? f : { ...f, ledger_id: id }));
+    setEForm((f) => (f.id ? f : { ...f, ledger_id: id }));
+  }
 
   useEffect(() => {
     setAuthed(isLoggedIn());
@@ -74,9 +98,9 @@ export default function AdminPage() {
   async function submitDonation(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      const body = { donor_name: dForm.donor_name || "Anonymous", amount: parseInt(dForm.amount, 10), date: dForm.date, method: dForm.method, note: dForm.note };
+      const body = { ledger_id: dForm.ledger_id || currentLedger.id, donor_name: dForm.donor_name || "Anonymous", amount: parseInt(dForm.amount, 10), date: dForm.date, method: dForm.method, note: dForm.note };
       if (dForm.id) await updateDonation(dForm.id, body); else await addDonation(body);
-      setDForm({ id: 0, donor_name: "", amount: "", date: today(), method: "Cash", note: "" });
+      setDForm({ id: 0, ledger_id: currentLedger.id, donor_name: "", amount: "", date: today(), method: "Cash", note: "" });
       setOk(t(lang, "entrySaved")); await refresh();
     } catch (err) { fail(err); } finally { setBusy(false); }
   }
@@ -84,9 +108,9 @@ export default function AdminPage() {
   async function submitExpense(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      const body = { title: eForm.title, category: eForm.category, amount: parseInt(eForm.amount, 10), date: eForm.date, note: eForm.note };
+      const body = { ledger_id: eForm.ledger_id || currentLedger.id, title: eForm.title, category: eForm.category, amount: parseInt(eForm.amount, 10), date: eForm.date, note: eForm.note };
       if (eForm.id) await updateExpense(eForm.id, body); else await addExpense(body);
-      setEForm({ id: 0, title: "", category: "Misc", amount: "", date: today(), note: "" });
+      setEForm({ id: 0, ledger_id: currentLedger.id, title: "", category: "Misc", amount: "", date: today(), note: "" });
       setOk(t(lang, "entrySaved")); await refresh();
     } catch (err) { fail(err); } finally { setBusy(false); }
   }
@@ -106,6 +130,33 @@ export default function AdminPage() {
     try {
       await saveSettings(sForm);
       setOk(t(lang, "settingsSaved")); await refresh();
+    } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+
+  async function submitNewLedger(e: React.FormEvent) {
+    e.preventDefault(); setError(""); setBusy(true);
+    try {
+      const r = await addLedger({ title: newLedger.title.trim(), description: newLedger.description.trim() }) as { id?: number } | null;
+      setNewLedger({ title: "", description: "" });
+      setOk(t(lang, "ledgerSaved")); await refresh();
+      if (r?.id) selectLedger(r.id);
+    } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+
+  async function submitEditLedger(e: React.FormEvent) {
+    e.preventDefault(); setError(""); setBusy(true);
+    try {
+      await updateLedger(currentLedger.id, { title: editLedger.title.trim(), description: editLedger.description.trim() });
+      setOk(t(lang, "ledgerSaved")); await refresh();
+    } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+
+  async function delLedger() {
+    if (!window.confirm(`"${currentLedger.title}" — ${t(lang, "deleteLedger")}? ${t(lang, "cannotDeleteLedger")}`)) return;
+    setBusy(true); setError("");
+    try {
+      await deleteLedger(currentLedger.id);
+      setOk(t(lang, "ledgerDeleted")); selectLedger(1); await refresh();
     } catch (err) { fail(err); } finally { setBusy(false); }
   }
 
@@ -159,8 +210,31 @@ export default function AdminPage() {
 
       {tab === "dashboard" && (
         <>
+          <h2>{t(lang, "ledgerPages")}</h2>
+          <p className="muted">{t(lang, "ledgerHelp")}</p>
+          <LedgerCards data={data} lang={lang} selectedId={currentLedger.id} onSelect={selectLedger} />
           <div className="card">
-            <h3>{dForm.id ? `${t(lang, "edit")} — ${t(lang, "addChanda")}` : t(lang, "addChanda")}</h3>
+            <h3>{t(lang, "newLedger")}</h3>
+            <form onSubmit={submitNewLedger}>
+              <div className="form-row">
+                <div><label>{t(lang, "ledgerName")}</label><input value={newLedger.title} onChange={newLedgerTitle.onChange} onBlur={newLedgerTitle.onBlur} placeholder={t(lang, "ledgerNamePlaceholder")} required /></div>
+                <div><label>{t(lang, "ledgerDescription")}</label><input value={newLedger.description} onChange={newLedgerDesc.onChange} onBlur={newLedgerDesc.onBlur} /></div>
+              </div>
+              <button className="btn" type="submit" disabled={busy}>{t(lang, "createLedger")}</button>
+            </form>
+            <h3 style={{ marginTop: 24 }}>{t(lang, "editLedger")} — {displayText(currentLedger.title, lang)}</h3>
+            <form onSubmit={submitEditLedger}>
+              <div className="form-row">
+                <div><label>{t(lang, "ledgerName")}</label><input value={editLedger.title} onChange={editLedgerTitle.onChange} onBlur={editLedgerTitle.onBlur} required /></div>
+                <div><label>{t(lang, "ledgerDescription")}</label><input value={editLedger.description} onChange={editLedgerDesc.onChange} onBlur={editLedgerDesc.onBlur} /></div>
+              </div>
+              <button className="btn" type="submit" disabled={busy}>{t(lang, "save")}</button>
+              {currentLedger.id !== 1 && <button className="btn danger" type="button" onClick={delLedger} disabled={busy}>{t(lang, "deleteLedger")}</button>}
+            </form>
+          </div>
+
+          <div className="card">
+            <h3>{dForm.id ? `${t(lang, "edit")} — ${t(lang, "addChanda")}` : t(lang, "addChanda")} — {displayText(currentLedger.title, lang)}</h3>
             <form onSubmit={submitDonation}>
               <div className="form-row">
                 <div><label>{t(lang, "donorName")}</label><input value={dForm.donor_name} onChange={dName.onChange} onBlur={dName.onBlur} /></div>
@@ -171,16 +245,21 @@ export default function AdminPage() {
                     <option>Cash</option><option>UPI</option><option>Bank</option>
                   </select>
                 </div>
+                <div><label>{t(lang, "selectLedger")}</label>
+                  <select value={dForm.ledger_id} onChange={(e) => setDForm({ ...dForm, ledger_id: parseInt(e.target.value, 10) })}>
+                    {ledgers.map((l) => <option key={l.id} value={l.id}>{displayText(l.title, lang)}</option>)}
+                  </select>
+                </div>
               </div>
               <label>{t(lang, "note")}</label>
               <input value={dForm.note} onChange={dNote.onChange} onBlur={dNote.onBlur} />
               <button className="btn" type="submit" disabled={busy}>{t(lang, "save")}</button>
-              {dForm.id > 0 && <button className="btn secondary" type="button" onClick={() => setDForm({ id: 0, donor_name: "", amount: "", date: today(), method: "Cash", note: "" })}>{t(lang, "cancel")}</button>}
+              {dForm.id > 0 && <button className="btn secondary" type="button" onClick={() => setDForm({ id: 0, ledger_id: currentLedger.id, donor_name: "", amount: "", date: today(), method: "Cash", note: "" })}>{t(lang, "cancel")}</button>}
             </form>
           </div>
 
           <div className="card">
-            <h3>{eForm.id ? `${t(lang, "edit")} — ${t(lang, "addKharcha")}` : t(lang, "addKharcha")}</h3>
+            <h3>{eForm.id ? `${t(lang, "edit")} — ${t(lang, "addKharcha")}` : t(lang, "addKharcha")} — {displayText(currentLedger.title, lang)}</h3>
             <form onSubmit={submitExpense}>
               <div className="form-row">
                 <div><label>{t(lang, "title")}</label><input value={eForm.title} onChange={eTitle.onChange} onBlur={eTitle.onBlur} required /></div>
@@ -191,11 +270,16 @@ export default function AdminPage() {
                 </div>
                 <div><label>{t(lang, "amount")} (₹)</label><input type="number" min={1} value={eForm.amount} onChange={(e) => setEForm({ ...eForm, amount: e.target.value })} required /></div>
                 <div><label>{t(lang, "date")}</label><input type="date" value={eForm.date} onChange={(e) => setEForm({ ...eForm, date: e.target.value })} required /></div>
+                <div><label>{t(lang, "selectLedger")}</label>
+                  <select value={eForm.ledger_id} onChange={(e) => setEForm({ ...eForm, ledger_id: parseInt(e.target.value, 10) })}>
+                    {ledgers.map((l) => <option key={l.id} value={l.id}>{displayText(l.title, lang)}</option>)}
+                  </select>
+                </div>
               </div>
               <label>{t(lang, "note")}</label>
               <input value={eForm.note} onChange={eNote.onChange} onBlur={eNote.onBlur} />
               <button className="btn" type="submit" disabled={busy}>{t(lang, "save")}</button>
-              {eForm.id > 0 && <button className="btn secondary" type="button" onClick={() => setEForm({ id: 0, title: "", category: "Misc", amount: "", date: today(), note: "" })}>{t(lang, "cancel")}</button>}
+              {eForm.id > 0 && <button className="btn secondary" type="button" onClick={() => setEForm({ id: 0, ledger_id: currentLedger.id, title: "", category: "Misc", amount: "", date: today(), note: "" })}>{t(lang, "cancel")}</button>}
             </form>
           </div>
 
@@ -213,16 +297,16 @@ export default function AdminPage() {
             </form>
           </div>
 
-          <h2>{t(lang, "chandaList")}</h2>
+          <h2>{t(lang, "chandaList")} — {displayText(currentLedger.title, lang)}</h2>
           <div className="card table-wrap">
             <table>
               <thead><tr><th>{t(lang, "donor")}</th><th className="num">{t(lang, "amount")}</th><th>{t(lang, "date")}</th><th>{t(lang, "method")}</th><th></th></tr></thead>
               <tbody>
-                {data.donations.map((d) => (
+                {ledgerDonations.map((d) => (
                   <tr key={d.id}>
                     <td>{displayText(d.donor_name, lang)}</td><td className="num">{inr(d.amount)}</td><td>{d.date}</td><td>{d.method}</td>
                     <td className="row-actions">
-                      <button className="btn secondary small" type="button" onClick={() => setDForm({ id: d.id, donor_name: d.donor_name, amount: String(d.amount), date: d.date, method: d.method, note: d.note })}>{t(lang, "edit")}</button>
+                      <button className="btn secondary small" type="button" onClick={() => setDForm({ id: d.id, ledger_id: d.ledger_id || 1, donor_name: d.donor_name, amount: String(d.amount), date: d.date, method: d.method, note: d.note })}>{t(lang, "edit")}</button>
                       <button className="btn danger small" type="button" onClick={() => del("d", d.id)}>{t(lang, "delete")}</button>
                     </td>
                   </tr>
@@ -231,16 +315,16 @@ export default function AdminPage() {
             </table>
           </div>
 
-          <h2>{t(lang, "kharchaList")}</h2>
+          <h2>{t(lang, "kharchaList")} — {displayText(currentLedger.title, lang)}</h2>
           <div className="card table-wrap">
             <table>
               <thead><tr><th>{t(lang, "title")}</th><th>{t(lang, "category")}</th><th className="num">{t(lang, "amount")}</th><th>{t(lang, "date")}</th><th></th></tr></thead>
               <tbody>
-                {data.expenses.map((e) => (
+                {ledgerExpenses.map((e) => (
                   <tr key={e.id}>
                     <td>{displayText(e.title, lang)}</td><td>{displayText(e.category, lang)}</td><td className="num">{inr(e.amount)}</td><td>{e.date}</td>
                     <td className="row-actions">
-                      <button className="btn secondary small" type="button" onClick={() => setEForm({ id: e.id, title: e.title, category: e.category, amount: String(e.amount), date: e.date, note: e.note })}>{t(lang, "edit")}</button>
+                      <button className="btn secondary small" type="button" onClick={() => setEForm({ id: e.id, ledger_id: e.ledger_id || 1, title: e.title, category: e.category, amount: String(e.amount), date: e.date, note: e.note })}>{t(lang, "edit")}</button>
                       <button className="btn danger small" type="button" onClick={() => del("e", e.id)}>{t(lang, "delete")}</button>
                     </td>
                   </tr>

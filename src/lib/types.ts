@@ -12,8 +12,17 @@ export interface Settings {
   jumuah: string;
 }
 
+export interface LedgerBook {
+  id: number;
+  title: string;
+  description: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface Donation {
   id: number;
+  ledger_id: number;
   donor_name: string;
   amount: number;
   date: string;
@@ -23,6 +32,7 @@ export interface Donation {
 
 export interface Expense {
   id: number;
+  ledger_id: number;
   title: string;
   category: string;
   amount: number;
@@ -39,6 +49,7 @@ export interface Announcement {
 
 export interface MasjidData {
   settings: Settings;
+  ledgers: LedgerBook[];
   donations: Donation[];
   expenses: Expense[];
   announcements: Announcement[];

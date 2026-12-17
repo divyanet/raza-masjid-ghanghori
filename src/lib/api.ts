@@ -1,5 +1,5 @@
 import { SEED_DATA } from "./data";
-import type { Announcement, Donation, Expense, MasjidData, Settings } from "./types";
+import type { Announcement, Donation, Expense, LedgerBook, MasjidData, Settings } from "./types";
 
 // API layer: talks to the Cloudflare Worker when NEXT_PUBLIC_API_URL is set,
 // otherwise falls back to seed data + localStorage (demo mode, this browser only).
@@ -22,10 +22,25 @@ const DEFAULT_ADMIN = {
 };
 const LS_ADMIN = "rm-admin-v1"; // demo mode only: { username, salt, hash } (legacy per-device setup, no longer used)
 
+// Purana demo data (bina ledgers ke) bhi chal jaye: Main Ledger jod do aur
+// bina ledger_id wali entries ko usi me daal do.
+export function normalizeData(data: MasjidData): MasjidData {
+  const ledgers = Array.isArray(data.ledgers) && data.ledgers.length
+    ? data.ledgers
+    : [{ id: 1, title: "Main Ledger", description: "Masjid ka main chanda-kharcha hisaab" }];
+  return {
+    ...data,
+    ledgers,
+    donations: (data.donations || []).map((d) => ({ ...d, ledger_id: d.ledger_id || 1 })),
+    expenses: (data.expenses || []).map((e) => ({ ...e, ledger_id: e.ledger_id || 1 })),
+    announcements: data.announcements || [],
+  };
+}
+
 function lsRead(): MasjidData {
   try {
     const raw = localStorage.getItem(LS_DATA);
-    if (raw) return JSON.parse(raw) as MasjidData;
+    if (raw) return normalizeData(JSON.parse(raw) as MasjidData);
   } catch { /* ignore */ }
   return structuredClone(SEED_DATA);
 }
@@ -66,7 +81,10 @@ export async function loadData(): Promise<MasjidData> {
     apiFetch("/api/expenses"),
     apiFetch("/api/announcements"),
   ]);
-  return { settings, donations, expenses, announcements };
+  // Ledgers alag se: agar purana Worker ho to site Main Ledger ke saath chalti rahe.
+  let ledgers: LedgerBook[] = [];
+  try { ledgers = await apiFetch("/api/ledgers"); } catch { ledgers = []; }
+  return normalizeData({ settings, ledgers, donations, expenses, announcements });
 }
 
 export async function adminStatus(): Promise<{ setup_needed: boolean }> {
@@ -118,7 +136,7 @@ export function isLoggedIn(): boolean {
 }
 
 // ---- CRUD (live API or localStorage) ----
-type Table = "donations" | "expenses" | "announcements";
+type Table = "donations" | "expenses" | "announcements" | "ledgers";
 
 async function crud<T extends { id: number }>(table: Table, method: "POST" | "PUT" | "DELETE", body?: Record<string, unknown>, id?: number): Promise<T | null> {
   if (IS_LIVE) {
@@ -157,6 +175,10 @@ export const deleteExpense = (id: number) => crud<Expense>("expenses", "DELETE",
 export const addAnnouncement = (a: Omit<Announcement, "id">) => crud<Announcement>("announcements", "POST", a as unknown as Record<string, unknown>);
 export const updateAnnouncement = (id: number, a: Omit<Announcement, "id">) => crud<Announcement>("announcements", "PUT", a as unknown as Record<string, unknown>, id);
 export const deleteAnnouncement = (id: number) => crud<Announcement>("announcements", "DELETE", undefined, id);
+
+export const addLedger = (l: Omit<LedgerBook, "id">) => crud<LedgerBook>("ledgers", "POST", l as unknown as Record<string, unknown>);
+export const updateLedger = (id: number, l: Omit<LedgerBook, "id">) => crud<LedgerBook>("ledgers", "PUT", l as unknown as Record<string, unknown>, id);
+export const deleteLedger = (id: number) => crud<LedgerBook>("ledgers", "DELETE", undefined, id);
 
 export async function saveSettings(s: Settings): Promise<void> {
   if (IS_LIVE) {

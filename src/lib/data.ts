@@ -21,7 +21,7 @@ export const SEED_DATA: MasjidData = {
     jumuah: "13:45",
   },
   ledgers: [
-    { id: 1, title: "Main Ledger", description: "Masjid ka main chanda-kharcha hisaab" },
+    { id: 1, slug: "main-ledger", title: "Main Ledger", description: "Masjid ka main chanda-kharcha hisaab" },
   ],
   donations: [
     { id: 1, ledger_id: 1, donor_name: "Juma", amount: 3120, date: "2026-10-30", method: "Cash", note: "" },

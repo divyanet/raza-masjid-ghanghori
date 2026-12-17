@@ -80,6 +80,20 @@ async function readBody(req) {
 function validAmount(n) { return Number.isInteger(n) && n > 0 && n <= 100000000; }
 function validDate(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s); }
 function validTime(s) { return typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
+// URL naam (slug): /ledger/<slug> — sirf chhote English akshar, number, hyphen.
+function slugify(text) {
+  return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+}
+function validSlug(slug) { return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 60; }
+async function uniqueSlug(env, wanted, excludeId) {
+  let slug = wanted || "ledger";
+  for (let i = 2; ; i++) {
+    const row = await env.DB.prepare("SELECT id FROM ledgers WHERE slug = ?").bind(slug).first();
+    if (!row || row.id === excludeId) return slug;
+    slug = `${wanted}-${i}`;
+  }
+}
 async function validLedgerId(env, v) {
   const id = Number.isInteger(v) && v > 0 ? v : 1;
   const row = await env.DB.prepare("SELECT id FROM ledgers WHERE id = ?").bind(id).first();
@@ -161,19 +175,30 @@ export default {
           const title = typeof b.title === "string" ? b.title.trim() : "";
           if (!title) return err("Ledger ka naam dein", 400);
           if (title.length > 120) return err("Ledger ka naam bahut lamba hai", 400);
-          const r = await env.DB.prepare("INSERT INTO ledgers (title, description) VALUES (?, ?)")
-            .bind(title, String(b.description || "").slice(0, 500)).run();
-          return json({ ok: true, id: r.meta.last_row_id }, 201);
+          let slug = slugify(b.slug || "");
+          if (b.slug && !validSlug(slug)) return err("URL naam sirf English akshar, number aur hyphen me ho", 400);
+          if (!slug) slug = slugify(title);
+          slug = await uniqueSlug(env, slug || "ledger", null);
+          const r = await env.DB.prepare("INSERT INTO ledgers (title, slug, description) VALUES (?, ?, ?)")
+            .bind(title, slug, String(b.description || "").slice(0, 500)).run();
+          return json({ ok: true, id: r.meta.last_row_id, slug }, 201);
         }
         if (req.method === "PUT" && id) {
           const title = typeof b.title === "string" ? b.title.trim() : "";
           if (!title) return err("Ledger ka naam dein", 400);
           if (title.length > 120) return err("Ledger ka naam bahut lamba hai", 400);
-          const cur = await env.DB.prepare("SELECT id FROM ledgers WHERE id = ?").bind(id).first();
+          const cur = await env.DB.prepare("SELECT id, slug FROM ledgers WHERE id = ?").bind(id).first();
           if (!cur) return err("Ledger nahi mila", 404);
-          await env.DB.prepare("UPDATE ledgers SET title=?, description=?, updated_at=datetime('now') WHERE id=?")
-            .bind(title, String(b.description || "").slice(0, 500), id).run();
-          return json({ ok: true });
+          let slug = cur.slug;
+          if (b.slug !== undefined && String(b.slug).trim() !== "") {
+            slug = slugify(b.slug);
+            if (!validSlug(slug)) return err("URL naam sirf English akshar, number aur hyphen me ho", 400);
+            const taken = await env.DB.prepare("SELECT id FROM ledgers WHERE slug = ? AND id != ?").bind(slug, id).first();
+            if (taken) return err("Ye URL naam pehle se kisi ledger ka hai", 400);
+          }
+          await env.DB.prepare("UPDATE ledgers SET title=?, slug=?, description=?, updated_at=datetime('now') WHERE id=?")
+            .bind(title, slug, String(b.description || "").slice(0, 500), id).run();
+          return json({ ok: true, slug });
         }
         if (req.method === "DELETE" && id) {
           if (id === 1) return err("Main Ledger delete nahi ho sakta", 400);

@@ -53,8 +53,9 @@ export default function LedgerPage() {
   const [editing, setEditing] = useState<{ kind: Kind; id: number } | null>(null);
   // Har ledger ek alag page hai (WordPress page jaisa): /ledger?id=2
   const [selectedLedgerId, setSelectedLedgerId] = useState(1);
-  const [newLedger, setNewLedger] = useState({ title: "", description: "" });
-  const [editLedger, setEditLedger] = useState({ title: "", description: "" });
+  const [newLedger, setNewLedger] = useState({ title: "", slug: "", description: "" });
+  const [editLedger, setEditLedger] = useState({ title: "", slug: "", description: "" });
+  const [initialSlug, setInitialSlug] = useState("");
   const [editForm, setEditForm] = useState<EntryForm>(blankForm("donation"));
 
   // Hinglish → हिंदी: same toggle as /admin, shared via localStorage
@@ -77,24 +78,36 @@ export default function LedgerPage() {
 
   useEffect(() => {
     setAuthed(isLoggedIn());
+    // URL naam: /ledger/<slug> (purana ?id= link bhi chalta hai)
+    const m = window.location.pathname.match(/^\/ledger\/([^/]+)\/?$/);
+    const slugParam = m ? decodeURIComponent(m[1]) : new URLSearchParams(window.location.search).get("slug") || "";
+    if (slugParam) setInitialSlug(slugParam);
     const id = parseInt(new URLSearchParams(window.location.search).get("id") || "1", 10);
     if (id > 0) setSelectedLedgerId(id);
   }, []);
 
   const ledgers = useMemo(() => [...(data.ledgers || [])].sort((a, b) => a.id - b.id), [data.ledgers]);
-  const currentLedger = ledgers.find((l) => l.id === selectedLedgerId) || ledgers[0] || { id: 1, title: "Main Ledger", description: "" };
+  const currentLedger = ledgers.find((l) => l.id === selectedLedgerId) || ledgers[0] || { id: 1, slug: "main-ledger", title: "Main Ledger", description: "" };
+
+  // /ledger/<slug> se khula hai to data aate hi wahi ledger select karo.
+  useEffect(() => {
+    if (!initialSlug) return;
+    const found = ledgers.find((l) => l.slug === initialSlug);
+    if (found) { setSelectedLedgerId(found.id); setInitialSlug(""); }
+  }, [initialSlug, ledgers]);
 
   // Naam edit form current ledger se sync rakho (sirf ledger badalne par).
   useEffect(() => {
-    setEditLedger({ title: currentLedger.title, description: currentLedger.description || "" });
+    setEditLedger({ title: currentLedger.title, slug: currentLedger.slug || "", description: currentLedger.description || "" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentLedger.id]);
 
-  function selectLedger(id: number) {
+  function selectLedger(id: number, slug?: string) {
     setSelectedLedgerId(id);
     setMonthFilter(""); setTypeFilter("all"); setQuery(""); setEditing(null);
     setForm((f) => blankForm(f.kind, id));
-    try { window.history.replaceState(null, "", `/ledger?id=${id}`); } catch { /* ignore */ }
+    const s = slug || ledgers.find((l) => l.id === id)?.slug;
+    try { window.history.replaceState(null, "", s ? `/ledger/${s}` : `/ledger?id=${id}`); } catch { /* ignore */ }
   }
 
   // A freshly generated file belongs to the current filter — clear it when the filter changes.
@@ -267,11 +280,11 @@ export default function LedgerPage() {
     if (!newLedger.title.trim()) { setError(t(lang, "ledgerName")); return; }
     setBusy(true);
     try {
-      const r = await addLedger({ title: newLedger.title.trim(), description: newLedger.description.trim() }) as { id?: number } | null;
-      setNewLedger({ title: "", description: "" });
+      const r = await addLedger({ title: newLedger.title.trim(), slug: newLedger.slug.trim().toLowerCase(), description: newLedger.description.trim() }) as { id?: number; slug?: string } | null;
+      setNewLedger({ title: "", slug: "", description: "" });
       setOk(t(lang, "ledgerSaved"));
       await refresh();
-      if (r?.id) selectLedger(r.id);
+      if (r?.id) selectLedger(r.id, r.slug);
     } catch (err) { fail(err); } finally { setBusy(false); }
   }
 
@@ -280,7 +293,8 @@ export default function LedgerPage() {
     if (!editLedger.title.trim()) { setError(t(lang, "ledgerName")); return; }
     setBusy(true);
     try {
-      await updateLedger(currentLedger.id, { title: editLedger.title.trim(), description: editLedger.description.trim() });
+      const r = await updateLedger(currentLedger.id, { title: editLedger.title.trim(), slug: editLedger.slug.trim().toLowerCase(), description: editLedger.description.trim() }) as { slug?: string } | null;
+      if (r?.slug) { try { window.history.replaceState(null, "", `/ledger/${r.slug}`); } catch { /* ignore */ } }
       setOk(t(lang, "ledgerSaved"));
       await refresh();
     } catch (err) { fail(err); } finally { setBusy(false); }
@@ -345,6 +359,11 @@ export default function LedgerPage() {
                 <label>{t(lang, "ledgerDescription")}</label>
                 <input value={newLedger.description} onChange={newLedgerDesc.onChange} onBlur={newLedgerDesc.onBlur} />
               </div>
+              <div>
+                <label>{t(lang, "ledgerSlug")}</label>
+                <input value={newLedger.slug} onChange={(e) => setNewLedger({ ...newLedger, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} placeholder={t(lang, "ledgerSlugPlaceholder")} />
+                <small className="muted">{t(lang, "ledgerSlugHelp")}{newLedger.slug || "…"}</small>
+              </div>
             </div>
             <button className="btn" type="submit" disabled={busy}>{t(lang, "createLedger")}</button>
           </form>
@@ -358,6 +377,11 @@ export default function LedgerPage() {
               <div>
                 <label>{t(lang, "ledgerDescription")}</label>
                 <input value={editLedger.description} onChange={editLedgerDesc.onChange} onBlur={editLedgerDesc.onBlur} />
+              </div>
+              <div>
+                <label>{t(lang, "ledgerSlug")}</label>
+                <input value={editLedger.slug} onChange={(e) => setEditLedger({ ...editLedger, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} placeholder={t(lang, "ledgerSlugPlaceholder")} />
+                <small className="muted">{t(lang, "ledgerSlugHelp")}{editLedger.slug || "…"}</small>
               </div>
             </div>
             <button className="btn" type="submit" disabled={busy}>{t(lang, "save")}</button>

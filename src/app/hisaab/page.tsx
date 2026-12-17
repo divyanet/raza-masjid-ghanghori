@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { categoryGroups, formatMonthKey, ledgerData, monthTotals, totals } from "../../lib/data";
 import { inr } from "../../lib/types";
 import { t } from "../../lib/i18n";
@@ -19,7 +18,7 @@ export default function HisaabPage() {
     if (id > 0) setSelectedLedgerId(id);
   }, []);
   const ledgers = useMemo(() => [...(data.ledgers || [])].sort((a, b) => a.id - b.id), [data.ledgers]);
-  const currentLedger = ledgers.find((l) => l.id === selectedLedgerId) || ledgers[0] || { id: 1, title: "Main Ledger", description: "" };
+  const currentLedger = ledgers.find((l) => l.id === selectedLedgerId) || ledgers[0] || { id: 1, slug: "main-ledger", title: "Main Ledger", description: "" };
   const scoped = useMemo(() => ledgerData(data, currentLedger.id), [data, currentLedger.id]);
 
   const tot = totals(scoped);
@@ -44,7 +43,7 @@ export default function HisaabPage() {
 
       <h2>{displayText(currentLedger.title, lang)}</h2>
       {currentLedger.description ? <p className="muted">{displayText(currentLedger.description, lang)}</p> : null}
-      <p><Link href={`/ledger?id=${currentLedger.id}`}>{t(lang, "openLedger")} →</Link></p>
+      <p><a href={`/ledger/${currentLedger.slug}`}>{t(lang, "openLedger")} →</a></p>
 
       <div className="grid-3">
         <div className="stat"><small>{t(lang, "totalJamaChanda")}</small><strong className="jama-amt">{inr(tot.totalDonations)}</strong></div>

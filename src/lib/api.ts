@@ -25,9 +25,10 @@ const LS_ADMIN = "rm-admin-v1"; // demo mode only: { username, salt, hash } (leg
 // Purana demo data (bina ledgers ke) bhi chal jaye: Main Ledger jod do aur
 // bina ledger_id wali entries ko usi me daal do.
 export function normalizeData(data: MasjidData): MasjidData {
-  const ledgers = Array.isArray(data.ledgers) && data.ledgers.length
+  const ledgers = (Array.isArray(data.ledgers) && data.ledgers.length
     ? data.ledgers
-    : [{ id: 1, title: "Main Ledger", description: "Masjid ka main chanda-kharcha hisaab" }];
+    : [{ id: 1, slug: "main-ledger", title: "Main Ledger", description: "Masjid ka main chanda-kharcha hisaab" }]
+  ).map((l) => ({ ...l, slug: l.slug || (l.id === 1 ? "main-ledger" : `ledger-${l.id}`) }));
   return {
     ...data,
     ledgers,

@@ -15,6 +15,7 @@ export interface Settings {
 export interface LedgerBook {
   id: number;
   title: string;
+  slug: string; // URL naam: /ledger/<slug>
   description: string;
   created_at?: string;
   updated_at?: string;

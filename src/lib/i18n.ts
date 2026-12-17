@@ -83,6 +83,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     loadingHisaab: "Hisaab load ho raha hai…",
     loadError: "Hisaab load nahi ho paya. Internet check karke dobara try karo.",
     retry: "Dobara Try Karo",
+    ledgerSlug: "URL Naam (English me)", ledgerSlugHelp: "Page ka link aisa hoga: noorimasjidghanghori.in/ledger/",
+    ledgerSlugPlaceholder: "e.g. generator-fund",
   },
   hi: {
     home: "होम", hisaab: "हिसाब", admin: "एडमिन",
@@ -161,6 +163,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     loadingHisaab: "हिसाब लोड हो रहा है…",
     loadError: "हिसाब लोड नहीं हो पाया। इंटरनेट देखकर दोबारा कोशिश करें।",
     retry: "दोबारा कोशिश करें",
+    ledgerSlug: "URL नाम (English में)", ledgerSlugHelp: "पेज का लिंक ऐसा होगा: noorimasjidghanghori.in/ledger/",
+    ledgerSlugPlaceholder: "जैसे generator-fund",
   },
 };
 

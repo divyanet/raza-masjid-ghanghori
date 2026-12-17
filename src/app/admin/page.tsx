@@ -28,8 +28,8 @@ export default function AdminPage() {
   const [password, setPassword] = useState("");
 
   const [selectedLedgerId, setSelectedLedgerId] = useState(1);
-  const [newLedger, setNewLedger] = useState({ title: "", description: "" });
-  const [editLedger, setEditLedger] = useState({ title: "", description: "" });
+  const [newLedger, setNewLedger] = useState({ title: "", slug: "", description: "" });
+  const [editLedger, setEditLedger] = useState({ title: "", slug: "", description: "" });
   const [dForm, setDForm] = useState({ id: 0, ledger_id: 1, donor_name: "", amount: "", date: today(), method: "Cash", note: "" });
   const [eForm, setEForm] = useState({ id: 0, ledger_id: 1, title: "", category: "Misc", amount: "", date: today(), note: "" });
   const [aForm, setAForm] = useState({ id: 0, title: "", body: "", date: today() });
@@ -58,12 +58,12 @@ export default function AdminPage() {
   const editLedgerDesc = useHinglishField(editLedger.description, (v) => setEditLedger((f) => ({ ...f, description: v })), hinglish);
 
   const ledgers = useMemo(() => [...(data.ledgers || [])].sort((a, b) => a.id - b.id), [data.ledgers]);
-  const currentLedger = ledgers.find((l) => l.id === selectedLedgerId) || ledgers[0] || { id: 1, title: "Main Ledger", description: "" };
+  const currentLedger = ledgers.find((l) => l.id === selectedLedgerId) || ledgers[0] || { id: 1, slug: "main-ledger", title: "Main Ledger", description: "" };
   const ledgerDonations = data.donations.filter((d) => (d.ledger_id || 1) === currentLedger.id);
   const ledgerExpenses = data.expenses.filter((e) => (e.ledger_id || 1) === currentLedger.id);
 
   useEffect(() => {
-    setEditLedger({ title: currentLedger.title, description: currentLedger.description || "" });
+    setEditLedger({ title: currentLedger.title, slug: currentLedger.slug || "", description: currentLedger.description || "" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentLedger.id]);
 
@@ -137,8 +137,8 @@ export default function AdminPage() {
   async function submitNewLedger(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      const r = await addLedger({ title: newLedger.title.trim(), description: newLedger.description.trim() }) as { id?: number } | null;
-      setNewLedger({ title: "", description: "" });
+      const r = await addLedger({ title: newLedger.title.trim(), slug: newLedger.slug.trim().toLowerCase(), description: newLedger.description.trim() }) as { id?: number } | null;
+      setNewLedger({ title: "", slug: "", description: "" });
       setOk(t(lang, "ledgerSaved")); await refresh();
       if (r?.id) selectLedger(r.id);
     } catch (err) { fail(err); } finally { setBusy(false); }
@@ -147,7 +147,7 @@ export default function AdminPage() {
   async function submitEditLedger(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      await updateLedger(currentLedger.id, { title: editLedger.title.trim(), description: editLedger.description.trim() });
+      await updateLedger(currentLedger.id, { title: editLedger.title.trim(), slug: editLedger.slug.trim().toLowerCase(), description: editLedger.description.trim() });
       setOk(t(lang, "ledgerSaved")); await refresh();
     } catch (err) { fail(err); } finally { setBusy(false); }
   }
@@ -220,6 +220,7 @@ export default function AdminPage() {
               <div className="form-row">
                 <div><label>{t(lang, "ledgerName")}</label><input value={newLedger.title} onChange={newLedgerTitle.onChange} onBlur={newLedgerTitle.onBlur} placeholder={t(lang, "ledgerNamePlaceholder")} required /></div>
                 <div><label>{t(lang, "ledgerDescription")}</label><input value={newLedger.description} onChange={newLedgerDesc.onChange} onBlur={newLedgerDesc.onBlur} /></div>
+                <div><label>{t(lang, "ledgerSlug")}</label><input value={newLedger.slug} onChange={(e) => setNewLedger({ ...newLedger, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} placeholder={t(lang, "ledgerSlugPlaceholder")} /><small className="muted">{t(lang, "ledgerSlugHelp")}{newLedger.slug || "…"}</small></div>
               </div>
               <button className="btn" type="submit" disabled={busy}>{t(lang, "createLedger")}</button>
             </form>
@@ -228,6 +229,7 @@ export default function AdminPage() {
               <div className="form-row">
                 <div><label>{t(lang, "ledgerName")}</label><input value={editLedger.title} onChange={editLedgerTitle.onChange} onBlur={editLedgerTitle.onBlur} required /></div>
                 <div><label>{t(lang, "ledgerDescription")}</label><input value={editLedger.description} onChange={editLedgerDesc.onChange} onBlur={editLedgerDesc.onBlur} /></div>
+                <div><label>{t(lang, "ledgerSlug")}</label><input value={editLedger.slug} onChange={(e) => setEditLedger({ ...editLedger, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} placeholder={t(lang, "ledgerSlugPlaceholder")} /><small className="muted">{t(lang, "ledgerSlugHelp")}{editLedger.slug || "…"}</small></div>
               </div>
               <button className="btn" type="submit" disabled={busy}>{t(lang, "save")}</button>
               {currentLedger.id !== 1 && <button className="btn danger" type="button" onClick={delLedger} disabled={busy}>{t(lang, "deleteLedger")}</button>}

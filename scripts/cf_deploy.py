@@ -89,7 +89,7 @@ def cmd_verify_db():
         rows = d1(f"SELECT COUNT(*) AS c, COALESCE(SUM(amount),0) AS total FROM {table}")
         print(table, rows)
     try:
-        print("ledgers", d1("SELECT id, title, description FROM ledgers ORDER BY id"))
+        print("ledgers", d1("SELECT id, title, slug, description FROM ledgers ORDER BY id"))
         print("donations by ledger", d1(
             "SELECT ledger_id, COUNT(*) AS c, SUM(amount) AS total FROM donations GROUP BY ledger_id"))
         print("expenses by ledger", d1(
@@ -117,6 +117,14 @@ def cmd_migrate():
             d1(f"ALTER TABLE {table} ADD COLUMN ledger_id INTEGER NOT NULL DEFAULT 1")
             print(table, "ledger_id column added (existing rows -> Main Ledger)")
         d1(f"CREATE INDEX IF NOT EXISTS idx_{table}_ledger ON {table}(ledger_id)")
+    # Slug (URL naam): /ledger/<slug>
+    cols = [r["name"] for r in d1("PRAGMA table_info(ledgers)")]
+    if "slug" not in cols:
+        d1("ALTER TABLE ledgers ADD COLUMN slug TEXT NOT NULL DEFAULT ''")
+        print("ledgers slug column added")
+    d1("UPDATE ledgers SET slug='main-ledger' WHERE id=1 AND (slug='' OR slug IS NULL)")
+    d1("UPDATE ledgers SET slug='ledger-' || id WHERE slug='' OR slug IS NULL")
+    d1("CREATE UNIQUE INDEX IF NOT EXISTS idx_ledgers_slug ON ledgers(slug)")
     print("after:")
     cmd_verify_db()
 

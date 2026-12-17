@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ledgerTotals } from "../lib/data";
 import { t } from "../lib/i18n";
 import { displayText } from "../lib/transliterate";
@@ -44,9 +43,9 @@ export default function LedgerCards({
             {inner}
           </button>
         ) : (
-          <Link key={l.id} href={`${hrefBase || "/ledger"}?id=${l.id}`} className={cls}>
+          <a key={l.id} href={`${hrefBase || "/ledger"}/${l.slug || l.id}`} className={cls}>
             {inner}
-          </Link>
+          </a>
         );
       })}
     </div>

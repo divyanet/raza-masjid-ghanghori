@@ -138,7 +138,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     vivaran: "विवरण", jamaCol: "चंदा (₹)", kharchaCol: "खर्चा (₹)", sheshCol: "शेष (₹)",
     typeAll: "सब — चंदा + खर्चा", typeJamaOnly: "सिर्फ चंदा", typeKharchaOnly: "सिर्फ खर्चा",
     monthAll: "सभी महीने",
-    csvBtn: "⬇ CSV", imageBtn: "🖼 Save as Image", pdfBtn: "📄 Download PDF", printBtn: "🖨 Print",
+    csvBtn: "⬇ CSV", imageBtn: "🖼 तस्वीर सेव करें", pdfBtn: "📄 PDF डाउनलोड करें", printBtn: "🖨 प्रिंट करें",
     searchLedger: "खोजें… जुम्मा, निकाह, खान", noEntries: "इस फ़िल्टर में कोई एंट्री नहीं है।",
     addEntry: "बही-खाते में जोड़ें", entryType: "प्रकार",
     printLedger: "प्रिंट करें", downloadCSV: "CSV डाउनलोड करें",

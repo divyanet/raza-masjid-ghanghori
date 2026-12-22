@@ -5,7 +5,7 @@ import {
   addDonation, addExpense, addLedger, deleteDonation, deleteExpense, deleteLedger,
   isLoggedIn, updateDonation, updateExpense, updateLedger,
 } from "../../lib/api";
-import { buildLedger, formatMonthKey, formatShortDate, ledgerData, type LedgerEntry } from "../../lib/data";
+import { buildLedger, ledgerData, type LedgerEntry } from "../../lib/data";
 import LedgerCards from "../../components/LedgerCards";
 import LoadingHisaab from "../../components/LoadingHisaab";
 import { t } from "../../lib/i18n";
@@ -15,6 +15,24 @@ import { useHinglishField, displayText } from "../../lib/transliterate";
 import { EXPENSE_CATEGORIES, inr } from "../../lib/types";
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+// Ledger ki language hamesha Hindi (HRK order 22 Dec 2026) — site ki
+// English/हिंदी setting baaki pages par chalegi, ledger par nahi.
+const HINDI_MONTHS = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून",
+  "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"];
+function formatHindiDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${HINDI_MONTHS[(m || 1) - 1].slice(0, 4)} ${String(y).slice(2)}`;
+}
+const HINDI_CATEGORY: Record<string, string> = {
+  "Imam Salary": "इमाम की तनख्वाह", "Bijli": "बिजली", "Construction": "निर्माण",
+  "Safai": "सफ़ाई", "Misc": "अन्य",
+};
+const hindiCategory = (c: string) => HINDI_CATEGORY[c] || c;
+function formatHindiMonth(key: string): string {
+  const [y, m] = key.split("-").map(Number);
+  return `${HINDI_MONTHS[(m || 1) - 1]} ${y}`;
+}
 
 type Kind = "donation" | "expense";
 
@@ -41,7 +59,8 @@ function csvCell(v: string | number): string {
 const fmtNum = (n: number) => n.toLocaleString("en-IN");
 
 export default function LedgerPage() {
-  const { lang, data, refresh, ready } = useStore();
+  const { data, refresh, ready } = useStore();
+  const lang = "hi" as const; // sirf ledger ki language Hindi
   const [authed, setAuthed] = useState(false);
   const [monthFilter, setMonthFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | Kind>("all");
@@ -131,7 +150,7 @@ export default function LedgerPage() {
     return chronological.filter((e) => {
       if (monthFilter && !e.date.startsWith(monthFilter)) return false;
       if (typeFilter !== "all" && e.kind !== typeFilter) return false;
-      if (q && !(e.label + " " + e.detail + " " + e.note + " " + displayText(e.label, lang) + " " + displayText(e.note, lang)).toLowerCase().includes(q)) return false;
+      if (q && !(e.label + " " + e.detail + " " + e.note + " " + displayText(e.label, "en") + " " + displayText(e.note, "en")).toLowerCase().includes(q)) return false;
       return true;
     });
   }, [chronological, monthFilter, typeFilter, query, lang]);
@@ -152,7 +171,7 @@ export default function LedgerPage() {
   // Shown in the site language (English -> Hinglish, Hindi -> Hindi).
   const subLine = (e: LedgerEntry): string => {
     if (e.kind === "donation") return displayText(e.note, lang);
-    return e.note ? `${displayText(e.detail, lang)} — ${displayText(e.note, lang)}` : displayText(e.detail, lang);
+    return e.note ? `${hindiCategory(e.detail)} — ${displayText(e.note, lang)}` : hindiCategory(e.detail);
   };
 
   function fail(e: unknown) {
@@ -161,7 +180,7 @@ export default function LedgerPage() {
   }
 
   function exportData(): LedgerExportData {
-    const period = monthFilter ? formatMonthKey(monthFilter)
+    const period = monthFilter ? formatHindiMonth(monthFilter)
       : filtered.length ? `${filtered[0].date} — ${filtered[filtered.length - 1].date}` : "—";
     return {
       entries: filtered,
@@ -265,7 +284,7 @@ export default function LedgerPage() {
   }
 
   async function del(kind: Kind, id: number) {
-    if (!window.confirm("Delete? / Hatayein?")) return;
+    if (!window.confirm("हटाएँ?")) return;
     setBusy(true);
     try {
       if (kind === "donation") await deleteDonation(id); else await deleteExpense(id);
@@ -335,7 +354,7 @@ export default function LedgerPage() {
       <h2 className="no-print">{t(lang, "ledgerPages")}</h2>
       <p className="muted no-print">{t(lang, "ledgerHelp")}</p>
 
-      {!ready ? <LoadingHisaab /> : (<>
+      {!ready ? <LoadingHisaab forceLang="hi" /> : (<>
       <LedgerCards data={data} lang={lang} selectedId={currentLedger.id} onSelect={selectLedger} />
 
       <h2 className="no-print">{displayText(currentLedger.title, lang)}</h2>
@@ -397,7 +416,7 @@ export default function LedgerPage() {
           <h3>{t(lang, "addEntry")} — {displayText(currentLedger.title, lang)}</h3>
           <label className="hinglish-toggle">
             <input type="checkbox" checked={hinglish} onChange={(e) => toggleHinglish(e.target.checked)} />
-            <span><strong>Hinglish → हिंदी</strong> — Roman me type karo, entry Hindi me save hogi. English likhna ho to band kar do.</span>
+            <span><strong>Hinglish → हिंदी</strong> — Roman में टाइप करो, एंट्री हिंदी में सेव होगी। English लिखना हो तो बंद कर दो।</span>
           </label>
           <form onSubmit={submitAdd}>
             <div className="form-row">
@@ -430,11 +449,11 @@ export default function LedgerPage() {
                 <label>{form.kind === "donation" ? t(lang, "method") : t(lang, "category")}</label>
                 {form.kind === "donation" ? (
                   <select value={form.detail} onChange={(e) => setForm({ ...form, detail: e.target.value })}>
-                    <option>Cash</option><option>UPI</option><option>Bank</option>
+                    <option value="Cash">नकद (Cash)</option><option value="UPI">UPI</option><option value="Bank">बैंक (Bank)</option>
                   </select>
                 ) : (
                   <select value={form.detail} onChange={(e) => setForm({ ...form, detail: e.target.value })}>
-                    {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                    {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{hindiCategory(c)}</option>)}
                   </select>
                 )}
               </div>
@@ -464,7 +483,7 @@ export default function LedgerPage() {
           <div>
             <select value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} aria-label={t(lang, "month")}>
               <option value="">{t(lang, "monthAll")}</option>
-              {months.map((m) => <option key={m} value={m}>{formatMonthKey(m)}</option>)}
+              {months.map((m) => <option key={m} value={m}>{formatHindiMonth(m)}</option>)}
             </select>
           </div>
         </div>
@@ -493,7 +512,7 @@ export default function LedgerPage() {
 
       <div className="ledger-unit">
         <div className="register-banner">
-          <strong>{currentLedger.id === 1 ? `${data.settings.masjid_name.replace(" Ghanghori", "")} — Village ${data.settings.village}` : `${displayText(currentLedger.title, lang)} — Village ${data.settings.village}`}</strong>
+          <strong>{currentLedger.id === 1 ? `${data.settings.masjid_name.replace(" Ghanghori", "")} — गाँव ${data.settings.village}` : `${displayText(currentLedger.title, lang)} — गाँव ${data.settings.village}`}</strong>
           <span>{t(lang, "registerBannerSub")}</span>
         </div>
         <div className="card table-wrap ledger-wrap">
@@ -531,11 +550,11 @@ export default function LedgerPage() {
                       <input value={editForm.label} onChange={editLabel.onChange} onBlur={editLabel.onBlur} required />
                       {editForm.kind === "donation" ? (
                         <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })} style={{ marginTop: 6 }}>
-                          <option>Cash</option><option>UPI</option><option>Bank</option>
+                          <option value="Cash">नकद (Cash)</option><option value="UPI">UPI</option><option value="Bank">बैंक (Bank)</option>
                         </select>
                       ) : (
                         <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })} style={{ marginTop: 6 }}>
-                          {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                          {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{hindiCategory(c)}</option>)}
                         </select>
                       )}
                     </td>
@@ -560,7 +579,7 @@ export default function LedgerPage() {
               return (
                 <tr key={`${e.kind}-${e.id}`}>
                   <td>{i + 1}</td>
-                  <td>{formatShortDate(e.date)}</td>
+                  <td>{formatHindiDate(e.date)}</td>
                   <td><strong>{displayText(e.label, lang)}</strong>{subline ? <><br /><small>{subline}</small></> : null}</td>
                   <td className={e.kind === "donation" ? "num amt-jama" : "num dash"}>{e.kind === "donation" ? `+${fmtNum(e.amount)}` : "—"}</td>
                   <td className={e.kind === "expense" ? "num amt-kharcha" : "num dash"}>{e.kind === "expense" ? `−${fmtNum(e.amount)}` : "—"}</td>
@@ -598,7 +617,7 @@ export default function LedgerPage() {
       {/* Mobile card view — same entries, no horizontal scroll */}
       <div className="ledger-cards">
         <div className="ledger-card ledger-card-head">
-          <strong>{currentLedger.id === 1 ? `${data.settings.masjid_name.replace(" Ghanghori", "")} — Village ${data.settings.village}` : `${displayText(currentLedger.title, lang)} — Village ${data.settings.village}`}</strong>
+          <strong>{currentLedger.id === 1 ? `${data.settings.masjid_name.replace(" Ghanghori", "")} — गाँव ${data.settings.village}` : `${displayText(currentLedger.title, lang)} — गाँव ${data.settings.village}`}</strong>
           <span>{t(lang, "registerBannerSub")}</span>
         </div>
         {filtered.length === 0 && (
@@ -631,11 +650,11 @@ export default function LedgerPage() {
                 <label>{editForm.kind === "donation" ? t(lang, "method") : t(lang, "category")}</label>
                 {editForm.kind === "donation" ? (
                   <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })}>
-                    <option>Cash</option><option>UPI</option><option>Bank</option>
+                    <option value="Cash">नकद (Cash)</option><option value="UPI">UPI</option><option value="Bank">बैंक (Bank)</option>
                   </select>
                 ) : (
                   <select value={editForm.detail} onChange={(ev) => setEditForm({ ...editForm, detail: ev.target.value })}>
-                    {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                    {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{hindiCategory(c)}</option>)}
                   </select>
                 )}
                 <div style={{ marginTop: 12 }}>
@@ -649,7 +668,7 @@ export default function LedgerPage() {
             <div className="ledger-card" key={`${e.kind}-${e.id}`}>
               <div className="ledger-card-top">
                 <strong>{i + 1}. {displayText(e.label, lang)}</strong>
-                <span className="muted">{formatShortDate(e.date)}</span>
+                <span className="muted">{formatHindiDate(e.date)}</span>
               </div>
               {subline ? <p className="ledger-card-sub">{subline}</p> : null}
               <div className="ledger-card-amounts">
